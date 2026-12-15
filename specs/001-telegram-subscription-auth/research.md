@@ -8,7 +8,7 @@
 - Planning: upstream Spec Kit v1.5.1, Codex integration, no fork or shared preset yet.
 - Initial implemented slice: constant public diagnostics; no provider calls/storage.
 
-Reference: https://hermesagent.com/docs/developer-guide/plugins
+Reference: [Hermes plugin guide](https://hermesagent.com/docs/developer-guide/plugins)
 The documented registration seam is `ctx.register_command(name, handler, description)`.
 Calling-session identity is transport context and must be explicitly authorized.
 

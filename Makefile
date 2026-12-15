@@ -1,4 +1,4 @@
-.PHONY: check test
+.PHONY: check test lint
 
 check:
 	python3 scripts/check_repository.py
@@ -6,3 +6,6 @@ check:
 	python3 -m unittest discover -s tests -v
 
 test: check
+
+lint:
+	./scripts/precommit.sh run --all-files

@@ -16,4 +16,4 @@ qualified. Proposed `security.py`, `chatgpt_auth.py`, `claude_auth.py`, and
 See the feature plan for boundaries and acceptance criteria.
 
 Upstream plugin reference:
-https://hermesagent.com/docs/developer-guide/plugins
+[Hermes plugin guide](https://hermesagent.com/docs/developer-guide/plugins)

@@ -1,0 +1,10 @@
+name: Usage question
+description: Ask about setup or supported behavior.
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question and context
+      description: Include the revision, environment, and what you tried. Remove secrets.
+    validations:
+      required: true
