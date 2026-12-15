@@ -173,6 +173,46 @@ hook later rather than scraping CLI stdout.
 - Claiming multi-account pool rotation semantics beyond what Hermes already documents
   (same ChatGPT account in two pool rows shares one token family).
 
+## Claude subscription auth (T009)
+
+Inspected against Hermes `v1.0.4` / `3158e077…` plus the official catalog plugin
+`claude-subscription-directsdk` (catalog pin `2fadff8773c28cc499e3688fe43e54bec8bbfc87`,
+`requires_hermes: ">=0.21.4"`).
+
+### Provider options
+
+| Path | Provider id | Auth shape | Telegram login without secrets? |
+| --- | --- | --- | --- |
+| Claude Code DirectSDK (recommended subscription) | `claude-subscription-directsdk-experimental` | `external_process` → `claude` CLI | **Partial** — start/relay `claude auth login`; post **URL only** if captured; never paste tokens. Completion via `claude auth status` / plugin `setup_status` |
+| Built-in Anthropic API | `anthropic` (aliases `claude`, `claude-oauth`, `claude-code`) | `auth_type="api_key"` with `ANTHROPIC_API_KEY` / `ANTHROPIC_TOKEN` / `CLAUDE_CODE_OAUTH_TOKEN` | API keys: **no** (secrets). Env token already on host: status-only from Telegram |
+| Hermes Anthropic PKCE | `hermes auth add anthropic` → `run_hermes_oauth_login_pure` | Browser authorize URL, then **paste authorization code** into Hermes | **No** for this plugin’s FR — authorization codes are secrets; must not travel through Telegram |
+| `claude setup-token` | Feeds `CLAUDE_CODE_OAUTH_TOKEN` / Claude Code creds | Interactive TTY (`subprocess` inherits stdio) | **No** from Telegram |
+
+### DirectSDK (subscription) details
+
+- Install: `hermes plugins install claude-subscription-directsdk` (official catalog).
+- Binary: `claude` (override `CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND`); missing CLI → install hint, provider still listed.
+- Login Hermes expects: `claude auth login` (and optional `CLAUDE_CONFIG_DIR=<dir> claude auth login` for pool rows).
+- Status: plugin `setup_status()` → `{available, logged_in, plan, detail, login_command}` from `claude auth status` (no inference).
+- Credentials: owned by Claude Code / Hermes credential pool for that provider — **not** this Telegram plugin’s files.
+- Catalog pin requires Hermes `>=0.21.4`; our research host pin is `v1.0.4` (newer). Re-check catalog `requires_hermes` before release notes.
+
+### Telegram-safe approach (qualified)
+
+1. Require DirectSDK (or document host already logged-in Claude Code) before offering Claude login UX.
+2. After T011 gates, spawn `claude auth login` on the Hermes host as the Hermes service user (optional `CLAUDE_CONFIG_DIR` for a dedicated login dir).
+3. Capture a browser/verification **URL** from CLI stdout or a recorded `BROWSER` helper (same idea as Hermes Desktop external-process sign-in). Post **only the URL** to the paired admin DM.
+4. Do **not** ask the user to paste authorization codes, setup tokens, or OAuth tokens into Telegram.
+5. Poll `setup_status` / `claude auth status` until logged in, timeout, or cancel; reply value-free.
+6. If URL capture is unreliable on a given Claude Code version, keep Claude **login unavailable** from Telegram and tell the operator to run `claude auth login` on the host, then use `/subauth status`.
+
+### Explicitly unsupported (Claude path)
+
+- Relaying Hermes Anthropic PKCE “paste code” through Telegram.
+- Running `claude setup-token` through Telegram or echoing `sk-ant-oat…` tokens.
+- Treating Console API keys as Claude Pro/Max subscription auth.
+- Claiming DirectSDK works without a working `claude` binary on the Hermes host.
+
 ## Unresolved Implementation Gates
 
 1. ~~Pin a Hermes release and source commit, then document command identity interfaces.~~
@@ -180,17 +220,21 @@ hook later rather than scraping CLI stdout.
    1b. Live private-Telegram run on a host at that pin confirming `SessionSource` fields
    and slash access policy for the configured owner.
 2. ~~Identify public supported auth APIs for ChatGPT … without secrets in chat.~~
-   **Done for ChatGPT/`openai-codex` device-code path (see above).** Claude remains open
-   under T009. Remaining ChatGPT follow-ups:
+   **Done for ChatGPT/`openai-codex` device-code path.** Remaining:
    2b. Prototype adapter against private `_codex_*` helpers on a disposable `HERMES_HOME`
    (no production tokens in CI); decide ship-behind-adapter vs wait for upstream public API.
-3. Verify host credential storage scope, cancellation, expiry, and concurrency
-   (partially constrained by Codex device-code 15-minute poll and Hermes pool — still needs
+3. ~~Identify public supported auth APIs for Claude … without secrets in chat.~~
+   **Done (see Claude section).** Remaining:
+   3b. On a disposable host with Claude Code installed, prove URL capture for
+   `claude auth login` + status poll without putting codes/tokens in chat; otherwise ship
+   status-only + host-login instructions for Claude.
+4. Verify host credential storage scope, cancellation, expiry, and concurrency
+   (Codex 15-minute device poll + Claude CLI login lifetime + Hermes pools — still needs
    explicit T010 write-up).
-4. Identify the supported provider-model refresh API and failure/recovery semantics.
-5. Establish restart semantics for pending flows; choose host-owned state where
+5. Identify the supported provider-model refresh API and failure/recovery semantics.
+6. Establish restart semantics for pending flows; choose host-owned state where
    possible. Do not persist credential-bearing state in plugin-owned files.
 
-Identity + ChatGPT device-code findings are from the pinned Hermes tree, not from a live
-OAuth run in this environment. The real-host doctor result is recorded separately in
-`docs/verification.md`.
+Identity + ChatGPT device-code + Claude DirectSDK/PKCE findings are from the pinned Hermes
+tree and published official-plugin sources, not from a live OAuth run in this environment.
+The real-host doctor result is recorded separately in `docs/verification.md`.

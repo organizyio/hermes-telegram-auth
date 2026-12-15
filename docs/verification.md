@@ -20,6 +20,11 @@ commit `3158e0779add50282a6fa69e16e4eb2a26a9a623`. See
 `specs/001-telegram-subscription-auth/research.md`. Doctor was not re-run on
 that pin in this agent environment; live Telegram identity confirmation remains open.
 
+T008/T009 API qualification used that pin plus published official-plugin sources
+(`openai-codex` device-code path; `claude-subscription-directsdk` / Claude Code
+CLI login). No live ChatGPT or Claude OAuth was run here; Claude URL-capture
+proof remains research gate 3b.
+
 No provider credentials were supplied and no subscription login, model refresh,
 live Telegram session, two-profile isolation flow, or production deployment was
 tested. Those acceptance items remain open in the feature checklist.
