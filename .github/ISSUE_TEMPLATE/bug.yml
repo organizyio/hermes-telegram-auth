@@ -1,0 +1,10 @@
+name: Bug report
+description: Report reproducible unexpected behavior.
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include steps, expected behavior, observed behavior, and relevant versions. Remove secrets.
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+{
+  "name": "specify-cli",
+  "version": "1.5.1",
+  "repository": "https://github.com/github/spec-kit",
+  "commit": "76b80b5f439b7413978c2b28c752a09f92918b3e",
+  "integration": "codex",
+  "script": "sh"
+}

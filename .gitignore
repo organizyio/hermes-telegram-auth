@@ -1,0 +1,21 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
+target/
+.tmp/
+.coverage
+htmlcov/
+*.log
+# Agent credentials and local state; shared .agents/skills remains tracked.
+.codex/
+.claude/settings.local.json
+.specify/cache/

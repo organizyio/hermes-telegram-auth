@@ -1,0 +1,10 @@
+name: Feature request
+description: Propose a problem to solve and acceptance criteria.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and desired outcome
+      description: Who needs this, why, and how will we know it works?
+    validations:
+      required: true
