@@ -11,15 +11,15 @@
 
 ## Phase 2 — Host Qualification
 
-- [ ] T007 Pin a supported Hermes release/commit and record command identity interfaces in `research.md`.
+- [x] T007 Record the exact Hermes source-research revision and identity interfaces in `research.md`; runtime support remains unqualified.
 - [ ] T008 Qualify ChatGPT auth APIs and browser/device flow without secrets in chat (FR-006/008).
 - [ ] T009 Qualify Claude auth APIs independently; document unsupported flows explicitly (FR-008).
-- [ ] T010 Qualify host-owned credential storage, profile isolation, and model-refresh APIs.
+- [ ] T010 Qualify host-owned credential storage, effective-profile resolution, isolation, and model-refresh APIs; route labels alone are insufficient.
 
 ## Phase 3 — Authorization and Flow Lifecycle
 
 - [ ] T011 [US2] Implement authorization in `security.py`: stable owner ID, private chat, active profile, fail closed (FR-004/005).
-- [ ] T012 [US2] Add denial, wrong-chat, missing-context, replay, and two-profile tests (SC-002/003).
+- [ ] T012 [US2] Add denial, wrong-chat, missing/ambiguous effective-profile context, replay, and two-profile tests (SC-002/003).
 - [ ] T013 [US2] Implement bounded host-owned flow lifecycle with expiry/cancel/concurrency/idempotency tests (FR-007).
 
 ## Phase 4 — Provider Integration
