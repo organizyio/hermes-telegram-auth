@@ -8,7 +8,7 @@
 - Planning: upstream Spec Kit v1.5.1, Codex integration, no fork or shared preset yet.
 - Initial implemented slice: constant public diagnostics; no provider calls/storage.
 
-Reference: https://hermesagent.com/docs/developer-guide/plugins
+Reference: [Hermes plugin guide](https://hermesagent.com/docs/developer-guide/plugins)
 The documented registration seam is `ctx.register_command(name, handler, description)`.
 Calling-session identity is transport context and must be explicitly authorized.
 
@@ -19,14 +19,16 @@ Calling-session identity is transport context and must be explicitly authorized.
 | Release tag | `v1.0.4` |
 | Annotated tag object | `1afa1d5329a971289fd52f00210d4b4b98e85da6` |
 | Source commit | `3158e0779add50282a6fa69e16e4eb2a26a9a623` |
-| Upstream | https://github.com/NousResearch/hermes-agent |
+| Upstream | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) |
 | Evidence basis | Public release tag + source tree inspection (not a live Telegram run on this agent host) |
 
 Earlier pilot doctor notes in `docs/verification.md` used a separate development checkout
 (`a6d60eda2aa6d0bf59189a79647ca8e35600a141`). That remains a loader observation only.
-**Minimum supported host for identity-aware command work is Hermes `v1.0.4`
-(`3158e077…`).** Re-run `hermes plugins doctor` against that pin before enabling
-credential-bearing commands.
+This exact revision is a **source-research baseline**, not a minimum supported
+host or a qualified authentication runtime. No host revision is approved for
+credential-bearing commands yet. Loader checks, identity/authorization contract
+tests, and private-Telegram acceptance must pass on the exact candidate revision
+before compatibility can be claimed.
 
 ## Command identity interfaces (T007)
 
@@ -73,12 +75,12 @@ From `gateway/session.py` (messaging):
 | Field | Use for this plugin |
 | --- | --- |
 | `platform` | Must be Telegram for Telegram-only auth UX |
-| `chat_type` | Private chat gate: treat `"dm"` / `"private"` as paired DM (same pattern as built-in `/login`) |
+| `chat_type` | Require `"dm"` / `"private"` plus trusted owner/host access policy; private chat alone does not establish pairing or authorization |
 | `chat_id` | Chat binding; refuse groups/channels |
 | `user_id` | Stable owner id for allowlist / admin checks |
 | `user_name` | Display only; never sole auth factor |
 | `thread_id` | Topic/thread scope when present |
-| `profile` | Multiplex profile namespace (active Hermes profile binding) |
+| `profile` | Optional route label; resolve and validate the effective profile through trusted host context before using credentials |
 | `role_authorized` | Adapter may grant via role; still require explicit owner policy for credential ops |
 
 Wire-invisible flags such as `delivered_via_upstream_relay` exist for relay trust; do not
@@ -96,8 +98,11 @@ gateway policy alone is enough for credential operations):
 1. Refuse when `source` is missing (CLI) unless an explicit non-Telegram path is specified later.
 2. Refuse when `chat_type` is not a private DM.
 3. Refuse when `user_id` is missing or not an authorized owner for the active profile.
-4. Bind any pending auth flow to `(platform, chat_id, user_id, profile)` — same key shape
-   `/login` uses for in-flight attempts.
+4. Resolve the effective active profile from trusted host context. A missing
+   `source.profile` can mean the host's active/default profile; it is not permission
+   to use process-global credentials. Reject a mismatch or unresolved profile.
+5. Bind each attempt to `(platform, chat_id, user_id, effective_profile, provider)`
+   and a unique attempt ID. A route label alone does not isolate credential storage.
 
 ### Implications for later tasks
 
@@ -114,11 +119,11 @@ Inspected at Hermes `v1.0.4` / `3158e077…`. Provider id: **`openai-codex`**
 `auth_type="oauth_external"`, `api_mode="codex_responses"`,
 `base_url="https://chatgpt.com/backend-api/codex"`.
 
-### Supported login flows
+### Source-observed login flows
 
 | Flow | Entry | Suitable for Telegram bot UX? |
 | --- | --- | --- |
-| Device code (default) | `hermes auth add openai-codex`; `hermes_cli.auth_codex._codex_device_code_login` | **Yes, in principle** — user opens a URL and enters a short code; no host loopback |
+| Device code (default) | `hermes auth add openai-codex`; `hermes_cli.auth_codex._codex_device_code_login` | **Candidate only** — no host loopback, but plugin adapter and lifecycle tests remain open |
 | Browser PKCE | `hermes auth add openai-codex --browser` or `auth.codex_login_flow: browser` | **No for headless/Telegram** — needs OpenAI redirect to host `localhost` (fixed port); use only on a desktop Hermes host |
 
 Device-code UX Hermes prints today:
@@ -144,9 +149,10 @@ There is **no** first-party messaging command that starts Codex login the way `/
 starts Nous sign-in. Full `_login_openai_codex` / `hermes auth add` paths are TTY-oriented
 (print prompts, optional yes/no import of `~/.codex/auth.json`).
 
-### Telegram-safe approach (qualified)
+### Candidate Telegram flow (not runtime-qualified)
 
-For FR-006/008 without putting secrets in chat:
+Source inspection suggests the following design for FR-006/008. It is not an
+implemented or qualified plugin flow:
 
 1. Prefer **device code only** (never browser PKCE from Telegram).
 2. After T011 authorization (owner + private DM + profile), start a host-owned pending flow.
@@ -154,15 +160,31 @@ For FR-006/008 without putting secrets in chat:
    `user_code` to the paired DM (same class of material as Nous `/login`).
 4. Poll on the host until success, expiry (15 min), cancel, or error; reply with
    value-free outcomes (`signed in` / `expired` / `cancelled` / `failed`).
-5. Persist through Hermes pool/save helpers — never write tokens into plugin files,
-   logs, or Telegram messages.
+5. Persist through a qualified, profile-scoped Hermes pool operation only after
+   the current attempt passes its final commit fence. Whether the inspected save
+   helpers satisfy that requirement is still open. Never write tokens into plugin
+   files, logs, or Telegram messages.
 6. Status/logout/refresh should call Hermes status/refresh APIs and report redacted
    state only.
 
-**Risk:** relying on private `_codex_*` helpers couples the plugin to Hermes internals.
-Mitigations: pin Hermes `v1.0.4+`, wrap imports behind a thin adapter, and keep the
-provider unavailable if imports fail. Prefer upstreaming a messaging-safe Codex login
-hook later rather than scraping CLI stdout.
+**Risk:** private `_codex_*` helpers are not a supported plugin API. The exact
+candidate source revision is `3158e0779add50282a6fa69e16e4eb2a26a9a623`;
+there are currently **no qualified authentication revisions**. A version floor or
+successful import does not establish compatibility. Require exact-revision adapter
+contract tests before adding a revision to the compatibility matrix. Unknown,
+modified, or unqualified revisions must be rejected before any provider call or
+credential access. Prefer a public upstream messaging-safe API when available.
+
+The inspected `_codex_poll_authorization_code` blocks for up to 15 minutes and has
+no cooperative cancellation argument. Cancelling an executor future cannot stop
+an already-running helper. The adapter needs a qualified bounded worker/host API
+that stops polling and fences token exchange/save when an attempt is cancelled,
+expired, replaced, or loses authorization. Never run blocking polling directly on
+the gateway event loop. Test pending cancellation, cancellation between exchange
+and save, restart, replay, profile mismatch, redaction, and unsupported revisions
+with synthetic fixtures before considering T008 complete.
+
+The common gates are recorded in [the auth safety contract](contracts/auth-safety.md).
 
 ### Explicitly unsupported (ChatGPT path)
 
@@ -173,68 +195,116 @@ hook later rather than scraping CLI stdout.
 - Claiming multi-account pool rotation semantics beyond what Hermes already documents
   (same ChatGPT account in two pool rows shares one token family).
 
-## Claude subscription auth (T009)
+## Claude subscription source research (T009 qualification remains open)
 
-Inspected against Hermes `v1.0.4` / `3158e077…` plus the official catalog plugin
-`claude-subscription-directsdk` (catalog pin `2fadff8773c28cc499e3688fe43e54bec8bbfc87`,
-`requires_hermes: ">=0.21.4"`).
+Source-research candidates: Hermes `v1.0.4` at
+`3158e0779add50282a6fa69e16e4eb2a26a9a623` and DirectSDK plugin at
+`2fadff8773c28cc499e3688fe43e54bec8bbfc87`. No Claude Code CLI revision or
+complete remote authentication flow has been qualified for this plugin.
+The catalog's `requires_hermes: ">=0.21.4"` is the provider's declared requirement,
+not evidence that this Telegram auth adapter works on every matching release.
 
-### Provider options
+### Source-observed provider options
 
-| Path | Provider id | Auth shape | Telegram login without secrets? |
+| Path | Provider id | Auth shape | Current qualification |
 | --- | --- | --- | --- |
-| Claude Code DirectSDK (recommended subscription) | `claude-subscription-directsdk-experimental` | `external_process` → `claude` CLI | **Partial** — start/relay `claude auth login`; post **URL only** if captured; never paste tokens. Completion via `claude auth status` / plugin `setup_status` |
-| Built-in Anthropic API | `anthropic` (aliases `claude`, `claude-oauth`, `claude-code`) | `auth_type="api_key"` with `ANTHROPIC_API_KEY` / `ANTHROPIC_TOKEN` / `CLAUDE_CODE_OAUTH_TOKEN` | API keys: **no** (secrets). Env token already on host: status-only from Telegram |
-| Hermes Anthropic PKCE | `hermes auth add anthropic` → `run_hermes_oauth_login_pure` | Browser authorize URL, then **paste authorization code** into Hermes | **No** for this plugin’s FR — authorization codes are secrets; must not travel through Telegram |
-| `claude setup-token` | Feeds `CLAUDE_CODE_OAUTH_TOKEN` / Claude Code creds | Interactive TTY (`subprocess` inherits stdio) | **No** from Telegram |
+| Claude Code DirectSDK | `claude-subscription-directsdk-experimental` | `external_process` through the official Claude CLI | Provider candidate only; Telegram login disabled |
+| Built-in Anthropic API | `anthropic` (aliases include `claude`, `claude-oauth`, `claude-code`) | Host API key or token | Not a substitute for qualified subscription login; secrets cannot be entered through Telegram |
+| Hermes Anthropic PKCE | `hermes auth add anthropic` | Browser URL followed by pasted authorization code | Excluded from Telegram commands under FR-006 |
+| `claude setup-token` | Claude Code interactive flow | TTY/token-producing path | Excluded from Telegram commands |
 
-### DirectSDK (subscription) details
+### Remote completion is unresolved
 
-- Install: `hermes plugins install claude-subscription-directsdk` (official catalog).
-- Binary: `claude` (override `CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND`); missing CLI → install hint, provider still listed.
-- Login Hermes expects: `claude auth login` (and optional `CLAUDE_CONFIG_DIR=<dir> claude auth login` for pool rows).
-- Status: plugin `setup_status()` → `{available, logged_in, plan, detail, login_command}` from `claude auth status` (no inference).
-- Credentials: owned by Claude Code / Hermes credential pool for that provider — **not** this Telegram plugin’s files.
-- Catalog pin requires Hermes `>=0.21.4`; our research host pin is `v1.0.4` (newer). Re-check catalog `requires_hermes` before release notes.
+`claude auth login` may open a loopback callback listener on the Hermes host.
+The browser opened from a Telegram DM normally runs on a different machine; its
+`localhost` is not the Hermes host. A `BROWSER` capture helper or scraped URL only
+captures initiation instructions and does not solve callback delivery.
+Claude's documented remote fallback shows a code in the browser for pasting into
+the terminal. This plugin prohibits transporting that code through Telegram.
+See [Claude's remote-login troubleshooting](https://code.claude.com/docs/en/troubleshoot-install#oauth-login-fails-in-wsl2-ssh-or-containers).
 
-### Telegram-safe approach (qualified)
+Therefore, **URL-only Claude initiation is unavailable**, even when URL capture
+works. T009 requires an exact Claude CLI version and a provider-supported
+non-Telegram completion transport, with validated callback state/PKCE and attempt
+binding, proven on a separate browser and disposable remote host. Do not invent a
+redirect URI, rewrite provider URLs, or collect callbacks/codes in chat. If no
+supported completion transport meets these constraints, keep initiation disabled
+and offer host-login instructions. Any future host-auth status command still
+requires the same authorized credential scope; `/subauth status` currently returns
+only a fixed diagnostic message.
 
-1. Require DirectSDK (or document host already logged-in Claude Code) before offering Claude login UX.
-2. After T011 gates, spawn `claude auth login` on the Hermes host as the Hermes service user (optional `CLAUDE_CONFIG_DIR` for a dedicated login dir).
-3. Capture a browser/verification **URL** from CLI stdout or a recorded `BROWSER` helper (same idea as Hermes Desktop external-process sign-in). Post **only the URL** to the paired admin DM.
-4. Do **not** ask the user to paste authorization codes, setup tokens, or OAuth tokens into Telegram.
-5. Poll `setup_status` / `claude auth status` until logged in, timeout, or cancel; reply value-free.
-6. If URL capture is unreliable on a given Claude Code version, keep Claude **login unavailable** from Telegram and tell the operator to run `claude auth login` on the host, then use `/subauth status`.
+### Mandatory credential target resolution
 
-### Explicitly unsupported (Claude path)
+The host's existing provider owns credentials; the Telegram plugin owns none.
+Before any sensitive operation:
 
-- Relaying Hermes Anthropic PKCE “paste code” through Telegram.
-- Running `claude setup-token` through Telegram or echoing `sk-ant-oat…` tokens.
-- Treating Console API keys as Claude Pro/Max subscription auth.
-- Claiming DirectSDK works without a working `claude` binary on the Hermes host.
+1. Resolve the effective Hermes profile from trusted host context and authorize
+   the stable actor in its private chat. A route/profile label is not storage isolation.
+2. Resolve the provider's effective host-owned credential target, including the
+   active pool row. A pool row can take precedence over configured directories;
+   login to one directory while inference uses another row is not acceptable.
+3. When a directory-backed target is supported, require an explicit isolated
+   directory configured for that profile and pass the same resolved directory to
+   login, status, logout, model discovery/refresh, and inference. It is not optional.
+4. Reject shared/default service-user directories and paths that resolve through
+   symlinks to shared storage. Reject an inherited `CLAUDE_CODE_OAUTH_TOKEN` or
+   conflicting pool selection that would override the intended target. Token-backed
+   rows without a qualified login mapping must remain unsupported.
+5. Use the provider's `isolate_profile_logins` policy where qualified, but still
+   verify the effective target. Missing isolation support or ambiguous precedence
+   is a denial, not permission to fall back to the service user's login.
+6. Never change process-global environment or copy credential files between profiles.
+
+The pinned [provider settings and pool documentation](https://github.com/NousResearch/hermes-official-plugins/blob/2fadff8773c28cc499e3688fe43e54bec8bbfc87/claude-subscription-directsdk/README.md)
+describe pool/config-directory/token precedence and shared-login fallback. T010
+must qualify these rules for the chosen host, provider, and CLI revisions before
+any auth or status operation can use them.
+
+### Completion must belong to the new attempt
+
+Polling `setup_status()` or `claude auth status` until `logged_in` is true is not
+proof of new authentication. It may report an older login or an unrelated attempt.
+Never report `signed in` for a pending attempt solely because a readiness probe is true.
+
+Require the specific host-owned login operation's successful result, correlated
+with its attempt/process handle, provider, effective profile, actor/chat, and
+expected credential target. Confirm that target through the qualified host API.
+A pre-existing login can produce a separate `already signed in` result without
+starting an attempt. If the CLI/API cannot establish completion correlation,
+initiation remains disabled. Process exit, cancellation, expiry, and late writes
+must obey [the auth safety contract](contracts/auth-safety.md).
+
+### Required Claude qualification scenarios
+
+- Separate-browser remote sign-in completes through a supported non-Telegram
+  transport; callback delivery and state validation are demonstrated, not inferred
+  from URL capture.
+- Existing valid login plus failed or pending new login never reports new success.
+- Concurrent/out-of-band login never completes the wrong attempt.
+- Inherited token, shared/default directory, symlink escape, wrong profile, and
+  conflicting pool row are denied before credential access.
+- Two isolated profiles prove identical target resolution for login, status,
+  logout, refresh, and inference, with no cross-profile credential change.
+- Cancel, timeout, restart, replacement, and late callbacks cannot save credentials
+  or report success for a terminated attempt.
+- No auth code, setup token, password, callback secret, or provider token enters
+  Telegram, logs, exceptions, or test artifacts.
 
 ## Unresolved Implementation Gates
 
-1. ~~Pin a Hermes release and source commit, then document command identity interfaces.~~
-   **Done for API contract at `v1.0.4` / `3158e077…`.** Remaining:
-   1b. Live private-Telegram run on a host at that pin confirming `SessionSource` fields
-   and slash access policy for the configured owner.
-2. ~~Identify public supported auth APIs for ChatGPT … without secrets in chat.~~
-   **Done for ChatGPT/`openai-codex` device-code path.** Remaining:
-   2b. Prototype adapter against private `_codex_*` helpers on a disposable `HERMES_HOME`
-   (no production tokens in CI); decide ship-behind-adapter vs wait for upstream public API.
-3. ~~Identify public supported auth APIs for Claude … without secrets in chat.~~
-   **Done (see Claude section).** Remaining:
-   3b. On a disposable host with Claude Code installed, prove URL capture for
-   `claude auth login` + status poll without putting codes/tokens in chat; otherwise ship
-   status-only + host-login instructions for Claude.
-4. Verify host credential storage scope, cancellation, expiry, and concurrency
-   (Codex 15-minute device poll + Claude CLI login lifetime + Hermes pools — still needs
-   explicit T010 write-up).
-5. Identify the supported provider-model refresh API and failure/recovery semantics.
-6. Establish restart semantics for pending flows; choose host-owned state where
-   possible. Do not persist credential-bearing state in plugin-owned files.
+1. T007 source inventory is complete; identity/effective-profile runtime tests and
+   private-Telegram acceptance remain open. No authentication host is qualified.
+2. T008 remains open: qualify the exact-revision Codex adapter, including bounded
+   cancellation, token-save fencing, scoped persistence, and fail-closed mismatch handling.
+3. T009 remains open: pin the Claude CLI and prove supported remote completion,
+   mandatory credential-target isolation, and attempt-correlated success. URL
+   capture and readiness polling alone cannot satisfy this gate.
+4. T010 remains open: qualify host-owned pool/directory/token precedence,
+   cross-profile isolation, and model-refresh failure recovery.
+5. Lifecycle implementation, restart semantics, live private-Telegram tests, and
+   two-profile acceptance remain open before credential-bearing commands ship.
 
-Identity + ChatGPT device-code + Claude DirectSDK/PKCE findings are from the pinned Hermes
-tree and published official-plugin sources, not from a live OAuth run in this environment.
-The real-host doctor result is recorded separately in `docs/verification.md`.
+Identity, ChatGPT, and Claude source inventories are complete research only. No
+live OAuth or callback transport was qualified. No credential-bearing command is
+enabled. See [verification](../../docs/verification.md) and the unchecked
+[acceptance criteria](checklists/acceptance.md).
