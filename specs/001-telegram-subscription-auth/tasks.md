@@ -13,8 +13,8 @@
 
 - [x] T007 Record the exact Hermes source-research revision and identity interfaces in `research.md`; runtime support remains unqualified.
 - [ ] T008 Qualify the ChatGPT adapter on an exact source revision, including scope, cancellation, token-save fencing, and unsupported-revision rejection (FR-006/008); source inventory alone is complete.
-- [ ] T009 Qualify Claude auth APIs independently; document unsupported flows explicitly (FR-008).
-- [ ] T010 Qualify host-owned credential storage, effective-profile resolution, isolation, and model-refresh APIs; route labels alone are insufficient.
+- [ ] T009 Qualify an exact Claude CLI revision, supported non-Telegram remote completion, mandatory target isolation, and attempt-correlated success (FR-005/006/008); URL capture alone is insufficient.
+- [ ] T010 Qualify host-owned pool/directory/token precedence and identical effective targets for login, status, logout, refresh, and inference; test two-profile isolation and failure recovery.
 
 ## Phase 3 — Authorization and Flow Lifecycle
 
@@ -25,7 +25,7 @@
 ## Phase 4 — Provider Integration
 
 - [ ] T014 [US2] Implement the qualified ChatGPT bridge in `chatgpt_auth.py` with success/error/cancel/expiry tests.
-- [ ] T015 [US2] Implement the qualified Claude bridge in `claude_auth.py` with independent tests.
+- [ ] T015 [US2] Implement the Claude bridge in `claude_auth.py` only after T009/T010; test existing-login false success, concurrent login, callback completion, isolation, and cancellation fencing.
 - [ ] T016 [US2] Verify replies/logs/exceptions never contain secrets (FR-009; SC-004).
 
 ## Phase 5 — Models and Release
@@ -40,3 +40,4 @@ only implemented user story. The remaining phases depend on host qualification.
 ## Source Research Evidence
 
 - [x] T020 Record ChatGPT source-observed device flow and private API risks; no runtime qualification or live OAuth is claimed.
+- [x] T021 Record Claude source inventory, callback limitation, and provider credential precedence; runtime qualification remains open.

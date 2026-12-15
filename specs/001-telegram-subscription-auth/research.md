@@ -195,18 +195,116 @@ The common gates are recorded in [the auth safety contract](contracts/auth-safet
 - Claiming multi-account pool rotation semantics beyond what Hermes already documents
   (same ChatGPT account in two pool rows shares one token family).
 
+## Claude subscription source research (T009 qualification remains open)
+
+Source-research candidates: Hermes `v1.0.4` at
+`3158e0779add50282a6fa69e16e4eb2a26a9a623` and DirectSDK plugin at
+`2fadff8773c28cc499e3688fe43e54bec8bbfc87`. No Claude Code CLI revision or
+complete remote authentication flow has been qualified for this plugin.
+The catalog's `requires_hermes: ">=0.21.4"` is the provider's declared requirement,
+not evidence that this Telegram auth adapter works on every matching release.
+
+### Source-observed provider options
+
+| Path | Provider id | Auth shape | Current qualification |
+| --- | --- | --- | --- |
+| Claude Code DirectSDK | `claude-subscription-directsdk-experimental` | `external_process` through the official Claude CLI | Provider candidate only; Telegram login disabled |
+| Built-in Anthropic API | `anthropic` (aliases include `claude`, `claude-oauth`, `claude-code`) | Host API key or token | Not a substitute for qualified subscription login; secrets cannot be entered through Telegram |
+| Hermes Anthropic PKCE | `hermes auth add anthropic` | Browser URL followed by pasted authorization code | Excluded from Telegram commands under FR-006 |
+| `claude setup-token` | Claude Code interactive flow | TTY/token-producing path | Excluded from Telegram commands |
+
+### Remote completion is unresolved
+
+`claude auth login` may open a loopback callback listener on the Hermes host.
+The browser opened from a Telegram DM normally runs on a different machine; its
+`localhost` is not the Hermes host. A `BROWSER` capture helper or scraped URL only
+captures initiation instructions and does not solve callback delivery.
+Claude's documented remote fallback shows a code in the browser for pasting into
+the terminal. This plugin prohibits transporting that code through Telegram.
+See [Claude's remote-login troubleshooting](https://code.claude.com/docs/en/troubleshoot-install#oauth-login-fails-in-wsl2-ssh-or-containers).
+
+Therefore, **URL-only Claude initiation is unavailable**, even when URL capture
+works. T009 requires an exact Claude CLI version and a provider-supported
+non-Telegram completion transport, with validated callback state/PKCE and attempt
+binding, proven on a separate browser and disposable remote host. Do not invent a
+redirect URI, rewrite provider URLs, or collect callbacks/codes in chat. If no
+supported completion transport meets these constraints, keep initiation disabled
+and offer host-login instructions. Any future host-auth status command still
+requires the same authorized credential scope; `/subauth status` currently returns
+only a fixed diagnostic message.
+
+### Mandatory credential target resolution
+
+The host's existing provider owns credentials; the Telegram plugin owns none.
+Before any sensitive operation:
+
+1. Resolve the effective Hermes profile from trusted host context and authorize
+   the stable actor in its private chat. A route/profile label is not storage isolation.
+2. Resolve the provider's effective host-owned credential target, including the
+   active pool row. A pool row can take precedence over configured directories;
+   login to one directory while inference uses another row is not acceptable.
+3. When a directory-backed target is supported, require an explicit isolated
+   directory configured for that profile and pass the same resolved directory to
+   login, status, logout, model discovery/refresh, and inference. It is not optional.
+4. Reject shared/default service-user directories and paths that resolve through
+   symlinks to shared storage. Reject an inherited `CLAUDE_CODE_OAUTH_TOKEN` or
+   conflicting pool selection that would override the intended target. Token-backed
+   rows without a qualified login mapping must remain unsupported.
+5. Use the provider's `isolate_profile_logins` policy where qualified, but still
+   verify the effective target. Missing isolation support or ambiguous precedence
+   is a denial, not permission to fall back to the service user's login.
+6. Never change process-global environment or copy credential files between profiles.
+
+The pinned [provider settings and pool documentation](https://github.com/NousResearch/hermes-official-plugins/blob/2fadff8773c28cc499e3688fe43e54bec8bbfc87/claude-subscription-directsdk/README.md)
+describe pool/config-directory/token precedence and shared-login fallback. T010
+must qualify these rules for the chosen host, provider, and CLI revisions before
+any auth or status operation can use them.
+
+### Completion must belong to the new attempt
+
+Polling `setup_status()` or `claude auth status` until `logged_in` is true is not
+proof of new authentication. It may report an older login or an unrelated attempt.
+Never report `signed in` for a pending attempt solely because a readiness probe is true.
+
+Require the specific host-owned login operation's successful result, correlated
+with its attempt/process handle, provider, effective profile, actor/chat, and
+expected credential target. Confirm that target through the qualified host API.
+A pre-existing login can produce a separate `already signed in` result without
+starting an attempt. If the CLI/API cannot establish completion correlation,
+initiation remains disabled. Process exit, cancellation, expiry, and late writes
+must obey [the auth safety contract](contracts/auth-safety.md).
+
+### Required Claude qualification scenarios
+
+- Separate-browser remote sign-in completes through a supported non-Telegram
+  transport; callback delivery and state validation are demonstrated, not inferred
+  from URL capture.
+- Existing valid login plus failed or pending new login never reports new success.
+- Concurrent/out-of-band login never completes the wrong attempt.
+- Inherited token, shared/default directory, symlink escape, wrong profile, and
+  conflicting pool row are denied before credential access.
+- Two isolated profiles prove identical target resolution for login, status,
+  logout, refresh, and inference, with no cross-profile credential change.
+- Cancel, timeout, restart, replacement, and late callbacks cannot save credentials
+  or report success for a terminated attempt.
+- No auth code, setup token, password, callback secret, or provider token enters
+  Telegram, logs, exceptions, or test artifacts.
+
 ## Unresolved Implementation Gates
 
-1. Identity source inventory is complete at the exact research revision. Runtime
-   caller identity and effective-profile resolution still need contract tests and
-   private-Telegram acceptance; loader success alone is insufficient.
-2. T008 remains open: no public messaging-safe Codex auth API or private adapter
-   has been qualified. Prove cancellation, scope, persistence, and exact-revision
-   rejection before enabling the candidate device flow.
-3. T009 remains open: independently establish Claude auth and callback feasibility.
-4. T010 remains open: qualify host-owned credential scope, isolation, concurrency,
-   model-refresh failure recovery, and restart behavior.
+1. T007 source inventory is complete; identity/effective-profile runtime tests and
+   private-Telegram acceptance remain open. No authentication host is qualified.
+2. T008 remains open: qualify the exact-revision Codex adapter, including bounded
+   cancellation, token-save fencing, scoped persistence, and fail-closed mismatch handling.
+3. T009 remains open: pin the Claude CLI and prove supported remote completion,
+   mandatory credential-target isolation, and attempt-correlated success. URL
+   capture and readiness polling alone cannot satisfy this gate.
+4. T010 remains open: qualify host-owned pool/directory/token precedence,
+   cross-profile isolation, and model-refresh failure recovery.
+5. Lifecycle implementation, restart semantics, live private-Telegram tests, and
+   two-profile acceptance remain open before credential-bearing commands ship.
 
-Identity and ChatGPT findings are source research, not a live OAuth run. No
-credential-bearing command is enabled. See [verification](../../docs/verification.md)
-for the distinction between scaffold checks and provider qualification.
+Identity, ChatGPT, and Claude source inventories are complete research only. No
+live OAuth or callback transport was qualified. No credential-bearing command is
+enabled. See [verification](../../docs/verification.md) and the unchecked
+[acceptance criteria](checklists/acceptance.md).

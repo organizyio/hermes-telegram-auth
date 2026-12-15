@@ -10,11 +10,14 @@
 
 ## Required Before Sensitive Operations Ship
 
-- [ ] Pinned Hermes release and verified public provider APIs.
+- [ ] Exact host/provider/CLI revisions qualified with behavioral evidence; source inventory alone is insufficient.
 - [ ] Authorized stable owner identity and private-chat enforcement.
 - [ ] Missing/ambiguous context denies before any sensitive operation.
-- [ ] Cross-profile and wrong-chat access denied.
-- [ ] Success, denial, cancellation, expiry, restart, and replay covered.
+- [ ] Cross-profile and wrong-chat access denied; shared defaults, token overrides, pool conflicts, and symlink escapes rejected.
+- [ ] Login/status/logout/refresh/inference use the identical resolved host credential target.
+- [ ] Remote Claude callback completion works without a code/callback secret entering Telegram.
+- [ ] Existing or concurrent login cannot falsely complete a new attempt.
+- [ ] Success, denial, cancellation, expiry, restart, and replay covered, including late credential-write fencing.
 - [ ] No credentials in replies, logs, exceptions, or fixtures.
 - [ ] Scoped model refresh preserves prior usable configuration on failure.
 - [ ] Real private-Telegram and two-profile acceptance evidence recorded.

@@ -24,6 +24,10 @@ No minimum supported authentication host is established by this source inventory
 ChatGPT API source inventory is complete, but T008 runtime qualification is open.
 No private adapter or authentication source revision has been qualified.
 
+Claude source inventory is complete, but T009/T010 remain open. No Claude CLI
+version, remote callback transport, credential isolation, or attempt-correlated
+completion was qualified. The URL-only initiation proposal has been withdrawn.
+
 No provider credentials were supplied and no subscription login, model refresh,
 live Telegram session, two-profile isolation flow, or production deployment was
 tested. Those acceptance items remain open in the feature checklist.

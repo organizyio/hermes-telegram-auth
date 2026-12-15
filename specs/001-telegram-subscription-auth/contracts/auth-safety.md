@@ -8,6 +8,8 @@ inert diagnostics. This document does not certify a working provider adapter.
 | Component | Source-research candidate | Qualified authentication revisions |
 | --- | --- | --- |
 | Hermes host | `3158e0779add50282a6fa69e16e4eb2a26a9a623` (`v1.0.4`) | None |
+| Claude DirectSDK plugin | `2fadff8773c28cc499e3688fe43e54bec8bbfc87` | None |
+| Claude Code CLI | Not selected | None |
 
 Match the exact tested source revision, adapter contract, and provider CLI version
 before enabling sensitive operations. A semver floor, present symbol, loader pass,
@@ -51,6 +53,20 @@ and write boundary first; a wrapper check after process exit is insufficient.
 Terminal attempts cannot be revived by late callbacks, polls, or replayed updates.
 After restart, default to terminated attempts unless host-owned recovery semantics
 have been explicitly qualified.
+
+## Claude remote completion
+
+URL capture is initiation only. A phone/laptop browser cannot be assumed to
+reach the remote host's loopback listener, and the documented pasted-code fallback
+cannot be relayed through Telegram. Keep initiation disabled until a supported,
+non-Telegram callback/completion channel with validated state/PKCE is qualified
+on the exact host/provider/CLI revisions. Never declare success from a generic
+`logged_in` status, existing credentials, or an unrelated process's login.
+
+For Claude, explicitly resolve the active pool row and config-directory/token
+precedence for the effective profile. Require a consistent isolated host-owned
+target for every operation; shared defaults, token overrides, directory symlinks
+to shared storage, and unmapped token-backed rows cannot silently fall through.
 
 ## Required behavioral evidence
 
