@@ -7,12 +7,29 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - run: python -m pip install uv==0.11.7
-      - run: make check
-      - run: make lint
+      - name: Bootstrap clean checkout twice
+        run: |
+          ./scripts/bootstrap.sh --no-hooks
+          ./scripts/bootstrap.sh --no-hooks
+      - name: Verify environment and product checks
+        run: ./scripts/verify-environment.sh --full
+      - name: Check adapters and failure boundaries
+        run: .venv/bin/python -m unittest discover -s tests/environment -v
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build shared development image
+        run: docker build -t agent-environment-check -f .devcontainer/Dockerfile .
+      - name: Exercise container and cloud entry points
+        run: ./scripts/test-container-environment.sh agent-environment-check

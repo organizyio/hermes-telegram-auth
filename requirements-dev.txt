@@ -1,0 +1,5 @@
+# Shared agent tools; application dependencies belong in the project's manifest.
+uv==0.11.7
+pre-commit==4.7.0
+specify-cli==1.5.1
+jsonschema==4.25.1

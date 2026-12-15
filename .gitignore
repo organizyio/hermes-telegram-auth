@@ -16,6 +16,12 @@ target/
 htmlcov/
 *.log
 # Agent credentials and local state; shared .agents/skills remains tracked.
-.codex/
+.codex/*
+!.codex/environments/
+.codex/environments/*
+!.codex/environments/environment.toml
+.cursor/*
+!.cursor/environment.json
+!.cursor/worktrees.json
 .claude/settings.local.json
 .specify/cache/
