@@ -112,20 +112,101 @@ gateway policy alone is enough for credential operations):
 - Live Telegram confirmation that `user_id` / `chat_type` / `profile` are populated as
   expected on a real bot remains an open host-qualification step (see unresolved gate 1b).
 
+## ChatGPT / Codex subscription auth (T008)
+
+Inspected at Hermes `v1.0.4` / `3158e077…`. Provider id: **`openai-codex`**
+(aliases `codex`, `openai_codex`). Profile: `plugins/model-providers/openai-codex/`,
+`auth_type="oauth_external"`, `api_mode="codex_responses"`,
+`base_url="https://chatgpt.com/backend-api/codex"`.
+
+### Source-observed login flows
+
+| Flow | Entry | Suitable for Telegram bot UX? |
+| --- | --- | --- |
+| Device code (default) | `hermes auth add openai-codex`; `hermes_cli.auth_codex._codex_device_code_login` | **Candidate only** — no host loopback, but plugin adapter and lifecycle tests remain open |
+| Browser PKCE | `hermes auth add openai-codex --browser` or `auth.codex_login_flow: browser` | **No for headless/Telegram** — needs OpenAI redirect to host `localhost` (fixed port); use only on a desktop Hermes host |
+
+Device-code UX Hermes prints today:
+
+1. Open `https://auth.openai.com/codex/device`
+2. Enter `user_code` from `POST {issuer}/api/accounts/deviceauth/usercode`
+3. Host polls `POST {issuer}/api/accounts/deviceauth/token` until approved (403/404 = pending), max **15 minutes**
+4. Exchange authorization code at OpenAI token endpoint; persist via Hermes (`_save_codex_tokens` / credential pool)
+
+Issuer: `https://auth.openai.com`. Tokens stay in Hermes `auth.json` / `credential_pool.openai-codex`
+(host-owned). Plugin must not invent a second store.
+
+### Public vs private surfaces
+
+| Surface | Stability for this plugin |
+| --- | --- |
+| CLI: `hermes auth add\|status\|logout\|refresh openai-codex` | Supported operator path |
+| Status: `get_codex_auth_status()` | Usable for redacted `/subauth status` once auth ships |
+| Runtime: `resolve_codex_runtime_credentials(...)` | Host inference; not for chat replies |
+| Step helpers `_codex_request_device_code`, `_codex_poll_authorization_code`, `_codex_exchange_authorization_code`, `_save_codex_tokens` | **Private** (`_`-prefixed). Importable in-process from a loaded plugin but **not a documented plugin API** — may change without notice |
+
+There is **no** first-party messaging command that starts Codex login the way `/login`
+starts Nous sign-in. Full `_login_openai_codex` / `hermes auth add` paths are TTY-oriented
+(print prompts, optional yes/no import of `~/.codex/auth.json`).
+
+### Candidate Telegram flow (not runtime-qualified)
+
+Source inspection suggests the following design for FR-006/008. It is not an
+implemented or qualified plugin flow:
+
+1. Prefer **device code only** (never browser PKCE from Telegram).
+2. After T011 authorization (owner + private DM + profile), start a host-owned pending flow.
+3. Request a device code on the Hermes host; post **only** the verification URL and
+   `user_code` to the paired DM (same class of material as Nous `/login`).
+4. Poll on the host until success, expiry (15 min), cancel, or error; reply with
+   value-free outcomes (`signed in` / `expired` / `cancelled` / `failed`).
+5. Persist through a qualified, profile-scoped Hermes pool operation only after
+   the current attempt passes its final commit fence. Whether the inspected save
+   helpers satisfy that requirement is still open. Never write tokens into plugin
+   files, logs, or Telegram messages.
+6. Status/logout/refresh should call Hermes status/refresh APIs and report redacted
+   state only.
+
+**Risk:** private `_codex_*` helpers are not a supported plugin API. The exact
+candidate source revision is `3158e0779add50282a6fa69e16e4eb2a26a9a623`;
+there are currently **no qualified authentication revisions**. A version floor or
+successful import does not establish compatibility. Require exact-revision adapter
+contract tests before adding a revision to the compatibility matrix. Unknown,
+modified, or unqualified revisions must be rejected before any provider call or
+credential access. Prefer a public upstream messaging-safe API when available.
+
+The inspected `_codex_poll_authorization_code` blocks for up to 15 minutes and has
+no cooperative cancellation argument. Cancelling an executor future cannot stop
+an already-running helper. The adapter needs a qualified bounded worker/host API
+that stops polling and fences token exchange/save when an attempt is cancelled,
+expired, replaced, or loses authorization. Never run blocking polling directly on
+the gateway event loop. Test pending cancellation, cancellation between exchange
+and save, restart, replay, profile mismatch, redaction, and unsupported revisions
+with synthetic fixtures before considering T008 complete.
+
+The common gates are recorded in [the auth safety contract](contracts/auth-safety.md).
+
+### Explicitly unsupported (ChatGPT path)
+
+- Browser/`--browser` PKCE from Telegram or headless VPS without a tunnel.
+- Shipping access/refresh tokens, authorization codes, or `auth.json` contents in chat.
+- Treating OpenAI “Extra Usage” / quota 429s as “signed out” (Hermes classifies login
+  429 separately from dead credentials).
+- Claiming multi-account pool rotation semantics beyond what Hermes already documents
+  (same ChatGPT account in two pool rows shares one token family).
+
 ## Unresolved Implementation Gates
 
-1. ~~Pin a Hermes release and source commit, then document command identity interfaces.~~
-   **Source inventory complete at `v1.0.4` / `3158e077…`; runtime qualification is open.** Remaining:
-   1b. Live private-Telegram run on a host at that pin confirming `SessionSource` fields
-   and slash access policy for the configured owner.
-2. Identify public supported auth APIs for ChatGPT and Claude separately. Verify
-   whether device/browser verification is supported without callbacks or secrets
-   being transported through chat. If not, keep that provider unavailable.
-3. Verify host credential storage scope, cancellation, expiry, and concurrency.
-4. Identify the supported provider-model refresh API and failure/recovery semantics.
-5. Establish restart semantics for pending flows; choose host-owned state where
-   possible. Do not persist credential-bearing state in plugin-owned files.
+1. Identity source inventory is complete at the exact research revision. Runtime
+   caller identity and effective-profile resolution still need contract tests and
+   private-Telegram acceptance; loader success alone is insufficient.
+2. T008 remains open: no public messaging-safe Codex auth API or private adapter
+   has been qualified. Prove cancellation, scope, persistence, and exact-revision
+   rejection before enabling the candidate device flow.
+3. T009 remains open: independently establish Claude auth and callback feasibility.
+4. T010 remains open: qualify host-owned credential scope, isolation, concurrency,
+   model-refresh failure recovery, and restart behavior.
 
-No authentication runtime is qualified by this source inspection. The identity
-dispatch contract above still needs runtime and authorization evidence. The real-host doctor result is recorded separately
-in `docs/verification.md`.
+Identity and ChatGPT findings are source research, not a live OAuth run. No
+credential-bearing command is enabled. See [verification](../../docs/verification.md)
+for the distinction between scaffold checks and provider qualification.

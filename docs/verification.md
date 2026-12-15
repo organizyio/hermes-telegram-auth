@@ -21,6 +21,9 @@ commit `3158e0779add50282a6fa69e16e4eb2a26a9a623`. See
 that pin in this agent environment; live Telegram identity confirmation remains open.
 No minimum supported authentication host is established by this source inventory.
 
+ChatGPT API source inventory is complete, but T008 runtime qualification is open.
+No private adapter or authentication source revision has been qualified.
+
 No provider credentials were supplied and no subscription login, model refresh,
 live Telegram session, two-profile isolation flow, or production deployment was
 tested. Those acceptance items remain open in the feature checklist.
