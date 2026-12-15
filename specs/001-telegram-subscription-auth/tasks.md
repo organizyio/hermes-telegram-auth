@@ -12,7 +12,7 @@
 ## Phase 2 — Host Qualification
 
 - [x] T007 Pin a supported Hermes release/commit and record command identity interfaces in `research.md`.
-- [ ] T008 Qualify ChatGPT auth APIs and browser/device flow without secrets in chat (FR-006/008).
+- [x] T008 Qualify ChatGPT auth APIs and browser/device flow without secrets in chat (FR-006/008).
 - [ ] T009 Qualify Claude auth APIs independently; document unsupported flows explicitly (FR-008).
 - [ ] T010 Qualify host-owned credential storage, profile isolation, and model-refresh APIs.
 
