@@ -26,11 +26,20 @@ publication of a reusable repository-specific environment. The local receipt's
 | Codex fresh default cloud task | Passed at SHA above | Actual command records inspected |
 | Codex reusable cloud environment | Pending | Published environment/version and fresh task |
 | Codex local desktop selection/actions | Blocked | Computer-use access to the application is denied; app-selected action/worktree result still needed |
-| Editor cloud managed Build | Blocked | Browser dashboard requires account sign-in; successful active Build/version and fresh task still needed |
+| Editor cloud managed Build | Blocked | Account has exhausted included Cloud Agent usage; successful active Build/version and fresh task still needed |
 | Local editor worktree UI | Passed as described below | App-created worktree, automatic setup, integrated-terminal verification |
 
 Configuration files and container command simulation alone do not satisfy the
 pending rows. No provider credentials are required for scaffold checks.
+
+## Editor cloud launch
+
+A cloud task was submitted from the signed-in Grok Build desktop for the template
+feature branch. The service rejected it before execution: "You’ve used all
+included Cloud Agent usage" and "Enable on-demand usage to continue using Cloud
+Agents." Billing settings were not changed. This account-level limit blocks live
+cloud verification for both repositories; no successful Build or task is claimed.
+The separate browser environment dashboard also requires sign-in.
 
 ## Desktop worktree execution
 
