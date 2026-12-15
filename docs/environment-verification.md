@@ -27,15 +27,29 @@ publication of a reusable repository-specific environment. The local receipt's
 | Codex reusable cloud environment | Pending | Published environment/version and fresh task |
 | Codex local desktop selection/actions | Blocked | Computer-use access to the application is denied; app-selected action/worktree result still needed |
 | Editor cloud managed Build | Blocked | Browser dashboard requires account sign-in; successful active Build/version and fresh task still needed |
-| Local editor worktree UI | Pending | Native folder selection encountered computer-use capture errors; fresh worktree/setup result still needed |
+| Local editor worktree UI | Passed as described below | App-created worktree, automatic setup, integrated-terminal verification |
 
 Configuration files and container command simulation alone do not satisfy the
 pending rows. No provider credentials are required for scaffold checks.
 
+## Desktop worktree execution
+
+Grok Build 3.34.23 selected the feature branch and created a new local worktree.
+The UI confirmed automatic setup completed. Its integrated terminal then ran
+bootstrap twice, full verification, and all four boundary tests with combined
+exit status zero. Runtime: macOS x86_64, Python 3.14.6. Tested commit:
+`d93764aeef8fc272da99d3d5c870e969e77c4fb0`.
+The receipt records a clean checkout (`dirty: false`).
+
+The agent response itself hit the account usage limit. The terminal results were
+observed directly, so this establishes desktop setup and command execution but
+makes no claim about agent response availability or Codex desktop actions.
+
 ## macOS CI
 
-The workflow uses the supported `macos-15` image explicitly and cancels superseded
-runs for the same pull request. Earlier `macos-latest` jobs remained queued
+The workflow uses the supported `macos-15-intel` image explicitly and cancels superseded
+runs for the same pull request. This matches the x86_64 desktop smoke-test
+architecture. Earlier ARM jobs (`macos-latest` and `macos-15`) remained queued
 without a runner assignment; no setup failure was reported. Pinning the image
 removes moving-label ambiguity but does not establish the cause of that queue.
 The GitHub checks remain the source of truth for the latest macOS execution.

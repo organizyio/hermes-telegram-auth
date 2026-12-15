@@ -8,7 +8,8 @@
 - [x] T006a Verify fresh default Codex Cloud execution at an exact SHA; inspect command records and retain task receipts.
 - [ ] T006b Publish a reusable repository-specific Codex Cloud environment and verify a fresh task/version.
 - [ ] T007 Verify managed editor cloud in a fresh successful Build/task and record its ID/SHA/results.
-- [ ] T008 Exercise local desktop environment selection/actions in the relevant applications.
+- [x] T008a Exercise editor desktop worktree creation, automatic setup, and full verification in the integrated terminal.
+- [ ] T008b Exercise Codex desktop environment selection/actions (computer-use access is denied).
 
 See [verification evidence](../../docs/environment-verification.md) for tested
 revisions, command results, and platform access blockers. Desktop selection and
