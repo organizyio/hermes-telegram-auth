@@ -1,0 +1,17 @@
+{
+  // Keep prose, tables, and command examples readable without hard wrapping.
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD024": { "siblings_only": true }
+  },
+  // Upstream Spec Kit assets retain their original formatting.
+  "ignores": [
+    ".agents/**",
+    ".specify/templates/**",
+    "THIRD_PARTY_NOTICES.md",
+    "node_modules/**",
+    ".venv/**",
+    ".tmp/**"
+  ]
+}

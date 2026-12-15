@@ -1,0 +1,29 @@
+minimum_pre_commit_version: '4.7.0'
+# Keep pinned upstream assets unchanged; lint the project-owned constitution.
+exclude: '^(\.agents/|\.specify/(scripts|templates|workflows|integrations)/|THIRD_PARTY_NOTICES\.md$)'
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: d4df4cec471ce155946474590d7b95920f623ccb # v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+        language_version: '22.24.0'
+  - repo: local
+    hooks:
+      - id: validate-citation
+        name: Validate CITATION.cff
+        language: python
+        additional_dependencies: [cffconvert==2.0.0]
+        entry: cffconvert --validate --infile CITATION.cff
+        files: '^CITATION\.cff$'
+        pass_filenames: false

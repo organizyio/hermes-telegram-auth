@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite this repository."
+type: software
+title: "Hermes Telegram Auth"
+abstract: "A community Hermes command-plugin diagnostic scaffold and specification for Telegram subscription authentication."
+authors:
+  - name: "Organizy contributors"
+repository-code: "https://github.com/organizyio/hermes-telegram-auth"
+url: "https://github.com/organizyio/hermes-telegram-auth"
+license: MIT

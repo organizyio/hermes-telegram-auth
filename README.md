@@ -44,6 +44,9 @@ claimed production or end-to-end Telegram compatibility.
 
 ## Development
 
+See [DEVELOPMENT.md](DEVELOPMENT.md) for local setup, the dev container, and
+pre-commit checks; [SUPPORT.md](SUPPORT.md) explains where to get help.
+
 Python 3.11+ and Make:
 
 ```sh

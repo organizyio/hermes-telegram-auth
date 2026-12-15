@@ -7,6 +7,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
+    "DEVELOPMENT.md", "SUPPORT.md", "CITATION.cff",
+    ".devcontainer/devcontainer.json", ".devcontainer/Dockerfile",
+    ".markdownlint-cli2.jsonc", ".pre-commit-config.yaml", "scripts/precommit.sh",
     "README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md",
     "AGENTS.md", "THIRD_PARTY_NOTICES.md", ".github/CODEOWNERS",
     ".github/workflows/ci.yml", ".specify/memory/constitution.md",

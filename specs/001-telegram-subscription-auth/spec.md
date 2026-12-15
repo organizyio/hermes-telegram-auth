@@ -15,6 +15,7 @@ exposing credentials or invoking provider code.
 **Independent test**: Load the plugin with a recording context; invoke help/status.
 
 **Acceptance scenarios**:
+
 1. Given a compatible host, registration adds exactly one `subauth` command.
 2. Given `/subauth status`, the current scaffold reports authentication unavailable.
 3. Given unknown or sensitive-looking input, the response contains no echoed input
@@ -29,6 +30,7 @@ Claude authentication flow through existing Hermes provider APIs.
 and prove caller binding, cancellation, expiry, and credential isolation.
 
 **Acceptance scenarios**:
+
 1. Authorized private-chat initiation returns only the provider-approved public
    verification instructions, never credentials or callback secrets.
 2. A missing identity, unauthorized user, group chat, or different profile cannot
@@ -45,6 +47,7 @@ availability without affecting another profile or inventing a new model provider
 then qualify against the chosen host release.
 
 **Acceptance scenarios**:
+
 1. Refresh updates only the chosen provider in the active authorized profile.
 2. Timeout/failure leaves the prior usable model configuration intact.
 3. Responses and logs contain no provider secrets.
