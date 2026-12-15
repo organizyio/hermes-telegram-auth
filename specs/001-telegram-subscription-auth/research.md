@@ -8,7 +8,7 @@
 - Planning: upstream Spec Kit v1.5.1, Codex integration, no fork or shared preset yet.
 - Initial implemented slice: constant public diagnostics; no provider calls/storage.
 
-Reference: https://hermesagent.com/docs/developer-guide/plugins
+Reference: [Hermes plugin guide](https://hermesagent.com/docs/developer-guide/plugins)
 The documented registration seam is `ctx.register_command(name, handler, description)`.
 Calling-session identity is transport context and must be explicitly authorized.
 
@@ -19,14 +19,16 @@ Calling-session identity is transport context and must be explicitly authorized.
 | Release tag | `v1.0.4` |
 | Annotated tag object | `1afa1d5329a971289fd52f00210d4b4b98e85da6` |
 | Source commit | `3158e0779add50282a6fa69e16e4eb2a26a9a623` |
-| Upstream | https://github.com/NousResearch/hermes-agent |
+| Upstream | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) |
 | Evidence basis | Public release tag + source tree inspection (not a live Telegram run on this agent host) |
 
 Earlier pilot doctor notes in `docs/verification.md` used a separate development checkout
 (`a6d60eda2aa6d0bf59189a79647ca8e35600a141`). That remains a loader observation only.
-**Minimum supported host for identity-aware command work is Hermes `v1.0.4`
-(`3158e077…`).** Re-run `hermes plugins doctor` against that pin before enabling
-credential-bearing commands.
+This exact revision is a **source-research baseline**, not a minimum supported
+host or a qualified authentication runtime. No host revision is approved for
+credential-bearing commands yet. Loader checks, identity/authorization contract
+tests, and private-Telegram acceptance must pass on the exact candidate revision
+before compatibility can be claimed.
 
 ## Command identity interfaces (T007)
 
@@ -73,12 +75,12 @@ From `gateway/session.py` (messaging):
 | Field | Use for this plugin |
 | --- | --- |
 | `platform` | Must be Telegram for Telegram-only auth UX |
-| `chat_type` | Private chat gate: treat `"dm"` / `"private"` as paired DM (same pattern as built-in `/login`) |
+| `chat_type` | Require `"dm"` / `"private"` plus trusted owner/host access policy; private chat alone does not establish pairing or authorization |
 | `chat_id` | Chat binding; refuse groups/channels |
 | `user_id` | Stable owner id for allowlist / admin checks |
 | `user_name` | Display only; never sole auth factor |
 | `thread_id` | Topic/thread scope when present |
-| `profile` | Multiplex profile namespace (active Hermes profile binding) |
+| `profile` | Optional route label; resolve and validate the effective profile through trusted host context before using credentials |
 | `role_authorized` | Adapter may grant via role; still require explicit owner policy for credential ops |
 
 Wire-invisible flags such as `delivered_via_upstream_relay` exist for relay trust; do not
@@ -96,8 +98,11 @@ gateway policy alone is enough for credential operations):
 1. Refuse when `source` is missing (CLI) unless an explicit non-Telegram path is specified later.
 2. Refuse when `chat_type` is not a private DM.
 3. Refuse when `user_id` is missing or not an authorized owner for the active profile.
-4. Bind any pending auth flow to `(platform, chat_id, user_id, profile)` — same key shape
-   `/login` uses for in-flight attempts.
+4. Resolve the effective active profile from trusted host context. A missing
+   `source.profile` can mean the host's active/default profile; it is not permission
+   to use process-global credentials. Reject a mismatch or unresolved profile.
+5. Bind each attempt to `(platform, chat_id, user_id, effective_profile, provider)`
+   and a unique attempt ID. A route label alone does not isolate credential storage.
 
 ### Implications for later tasks
 
@@ -114,11 +119,11 @@ Inspected at Hermes `v1.0.4` / `3158e077…`. Provider id: **`openai-codex`**
 `auth_type="oauth_external"`, `api_mode="codex_responses"`,
 `base_url="https://chatgpt.com/backend-api/codex"`.
 
-### Supported login flows
+### Source-observed login flows
 
 | Flow | Entry | Suitable for Telegram bot UX? |
 | --- | --- | --- |
-| Device code (default) | `hermes auth add openai-codex`; `hermes_cli.auth_codex._codex_device_code_login` | **Yes, in principle** — user opens a URL and enters a short code; no host loopback |
+| Device code (default) | `hermes auth add openai-codex`; `hermes_cli.auth_codex._codex_device_code_login` | **Candidate only** — no host loopback, but plugin adapter and lifecycle tests remain open |
 | Browser PKCE | `hermes auth add openai-codex --browser` or `auth.codex_login_flow: browser` | **No for headless/Telegram** — needs OpenAI redirect to host `localhost` (fixed port); use only on a desktop Hermes host |
 
 Device-code UX Hermes prints today:
@@ -144,9 +149,10 @@ There is **no** first-party messaging command that starts Codex login the way `/
 starts Nous sign-in. Full `_login_openai_codex` / `hermes auth add` paths are TTY-oriented
 (print prompts, optional yes/no import of `~/.codex/auth.json`).
 
-### Telegram-safe approach (qualified)
+### Candidate Telegram flow (not runtime-qualified)
 
-For FR-006/008 without putting secrets in chat:
+Source inspection suggests the following design for FR-006/008. It is not an
+implemented or qualified plugin flow:
 
 1. Prefer **device code only** (never browser PKCE from Telegram).
 2. After T011 authorization (owner + private DM + profile), start a host-owned pending flow.
@@ -154,15 +160,31 @@ For FR-006/008 without putting secrets in chat:
    `user_code` to the paired DM (same class of material as Nous `/login`).
 4. Poll on the host until success, expiry (15 min), cancel, or error; reply with
    value-free outcomes (`signed in` / `expired` / `cancelled` / `failed`).
-5. Persist through Hermes pool/save helpers — never write tokens into plugin files,
-   logs, or Telegram messages.
+5. Persist through a qualified, profile-scoped Hermes pool operation only after
+   the current attempt passes its final commit fence. Whether the inspected save
+   helpers satisfy that requirement is still open. Never write tokens into plugin
+   files, logs, or Telegram messages.
 6. Status/logout/refresh should call Hermes status/refresh APIs and report redacted
    state only.
 
-**Risk:** relying on private `_codex_*` helpers couples the plugin to Hermes internals.
-Mitigations: pin Hermes `v1.0.4+`, wrap imports behind a thin adapter, and keep the
-provider unavailable if imports fail. Prefer upstreaming a messaging-safe Codex login
-hook later rather than scraping CLI stdout.
+**Risk:** private `_codex_*` helpers are not a supported plugin API. The exact
+candidate source revision is `3158e0779add50282a6fa69e16e4eb2a26a9a623`;
+there are currently **no qualified authentication revisions**. A version floor or
+successful import does not establish compatibility. Require exact-revision adapter
+contract tests before adding a revision to the compatibility matrix. Unknown,
+modified, or unqualified revisions must be rejected before any provider call or
+credential access. Prefer a public upstream messaging-safe API when available.
+
+The inspected `_codex_poll_authorization_code` blocks for up to 15 minutes and has
+no cooperative cancellation argument. Cancelling an executor future cannot stop
+an already-running helper. The adapter needs a qualified bounded worker/host API
+that stops polling and fences token exchange/save when an attempt is cancelled,
+expired, replaced, or loses authorization. Never run blocking polling directly on
+the gateway event loop. Test pending cancellation, cancellation between exchange
+and save, restart, replay, profile mismatch, redaction, and unsupported revisions
+with synthetic fixtures before considering T008 complete.
+
+The common gates are recorded in [the auth safety contract](contracts/auth-safety.md).
 
 ### Explicitly unsupported (ChatGPT path)
 
@@ -175,22 +197,16 @@ hook later rather than scraping CLI stdout.
 
 ## Unresolved Implementation Gates
 
-1. ~~Pin a Hermes release and source commit, then document command identity interfaces.~~
-   **Done for API contract at `v1.0.4` / `3158e077…`.** Remaining:
-   1b. Live private-Telegram run on a host at that pin confirming `SessionSource` fields
-   and slash access policy for the configured owner.
-2. ~~Identify public supported auth APIs for ChatGPT … without secrets in chat.~~
-   **Done for ChatGPT/`openai-codex` device-code path (see above).** Claude remains open
-   under T009. Remaining ChatGPT follow-ups:
-   2b. Prototype adapter against private `_codex_*` helpers on a disposable `HERMES_HOME`
-   (no production tokens in CI); decide ship-behind-adapter vs wait for upstream public API.
-3. Verify host credential storage scope, cancellation, expiry, and concurrency
-   (partially constrained by Codex device-code 15-minute poll and Hermes pool — still needs
-   explicit T010 write-up).
-4. Identify the supported provider-model refresh API and failure/recovery semantics.
-5. Establish restart semantics for pending flows; choose host-owned state where
-   possible. Do not persist credential-bearing state in plugin-owned files.
+1. Identity source inventory is complete at the exact research revision. Runtime
+   caller identity and effective-profile resolution still need contract tests and
+   private-Telegram acceptance; loader success alone is insufficient.
+2. T008 remains open: no public messaging-safe Codex auth API or private adapter
+   has been qualified. Prove cancellation, scope, persistence, and exact-revision
+   rejection before enabling the candidate device flow.
+3. T009 remains open: independently establish Claude auth and callback feasibility.
+4. T010 remains open: qualify host-owned credential scope, isolation, concurrency,
+   model-refresh failure recovery, and restart behavior.
 
-Identity + ChatGPT device-code findings are from the pinned Hermes tree, not from a live
-OAuth run in this environment. The real-host doctor result is recorded separately in
-`docs/verification.md`.
+Identity and ChatGPT findings are source research, not a live OAuth run. No
+credential-bearing command is enabled. See [verification](../../docs/verification.md)
+for the distinction between scaffold checks and provider qualification.
