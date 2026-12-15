@@ -15,10 +15,11 @@ This is a loader observation, not a minimum supported release or production
 compatibility claim. The doctor reported zero tools and hooks, as expected for
 a command-only plugin; the diagnostic tests assert the `subauth` registration.
 
-Research pin for identity-aware work (T007): Hermes release `v1.0.4` at source
+Source-research baseline for identity-aware work (T007), not an approved runtime: Hermes release `v1.0.4` at source
 commit `3158e0779add50282a6fa69e16e4eb2a26a9a623`. See
 `specs/001-telegram-subscription-auth/research.md`. Doctor was not re-run on
 that pin in this agent environment; live Telegram identity confirmation remains open.
+No minimum supported authentication host is established by this source inventory.
 
 No provider credentials were supplied and no subscription login, model refresh,
 live Telegram session, two-profile isolation flow, or production deployment was

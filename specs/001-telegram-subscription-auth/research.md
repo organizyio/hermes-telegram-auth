@@ -8,7 +8,7 @@
 - Planning: upstream Spec Kit v1.5.1, Codex integration, no fork or shared preset yet.
 - Initial implemented slice: constant public diagnostics; no provider calls/storage.
 
-Reference: https://hermesagent.com/docs/developer-guide/plugins
+Reference: [Hermes plugin guide](https://hermesagent.com/docs/developer-guide/plugins)
 The documented registration seam is `ctx.register_command(name, handler, description)`.
 Calling-session identity is transport context and must be explicitly authorized.
 
@@ -19,14 +19,16 @@ Calling-session identity is transport context and must be explicitly authorized.
 | Release tag | `v1.0.4` |
 | Annotated tag object | `1afa1d5329a971289fd52f00210d4b4b98e85da6` |
 | Source commit | `3158e0779add50282a6fa69e16e4eb2a26a9a623` |
-| Upstream | https://github.com/NousResearch/hermes-agent |
+| Upstream | [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) |
 | Evidence basis | Public release tag + source tree inspection (not a live Telegram run on this agent host) |
 
 Earlier pilot doctor notes in `docs/verification.md` used a separate development checkout
 (`a6d60eda2aa6d0bf59189a79647ca8e35600a141`). That remains a loader observation only.
-**Minimum supported host for identity-aware command work is Hermes `v1.0.4`
-(`3158e077…`).** Re-run `hermes plugins doctor` against that pin before enabling
-credential-bearing commands.
+This exact revision is a **source-research baseline**, not a minimum supported
+host or a qualified authentication runtime. No host revision is approved for
+credential-bearing commands yet. Loader checks, identity/authorization contract
+tests, and private-Telegram acceptance must pass on the exact candidate revision
+before compatibility can be claimed.
 
 ## Command identity interfaces (T007)
 
@@ -73,12 +75,12 @@ From `gateway/session.py` (messaging):
 | Field | Use for this plugin |
 | --- | --- |
 | `platform` | Must be Telegram for Telegram-only auth UX |
-| `chat_type` | Private chat gate: treat `"dm"` / `"private"` as paired DM (same pattern as built-in `/login`) |
+| `chat_type` | Require `"dm"` / `"private"` plus trusted owner/host access policy; private chat alone does not establish pairing or authorization |
 | `chat_id` | Chat binding; refuse groups/channels |
 | `user_id` | Stable owner id for allowlist / admin checks |
 | `user_name` | Display only; never sole auth factor |
 | `thread_id` | Topic/thread scope when present |
-| `profile` | Multiplex profile namespace (active Hermes profile binding) |
+| `profile` | Optional route label; resolve and validate the effective profile through trusted host context before using credentials |
 | `role_authorized` | Adapter may grant via role; still require explicit owner policy for credential ops |
 
 Wire-invisible flags such as `delivered_via_upstream_relay` exist for relay trust; do not
@@ -96,8 +98,11 @@ gateway policy alone is enough for credential operations):
 1. Refuse when `source` is missing (CLI) unless an explicit non-Telegram path is specified later.
 2. Refuse when `chat_type` is not a private DM.
 3. Refuse when `user_id` is missing or not an authorized owner for the active profile.
-4. Bind any pending auth flow to `(platform, chat_id, user_id, profile)` — same key shape
-   `/login` uses for in-flight attempts.
+4. Resolve the effective active profile from trusted host context. A missing
+   `source.profile` can mean the host's active/default profile; it is not permission
+   to use process-global credentials. Reject a mismatch or unresolved profile.
+5. Bind each attempt to `(platform, chat_id, user_id, effective_profile, provider)`
+   and a unique attempt ID. A route label alone does not isolate credential storage.
 
 ### Implications for later tasks
 
@@ -110,7 +115,7 @@ gateway policy alone is enough for credential operations):
 ## Unresolved Implementation Gates
 
 1. ~~Pin a Hermes release and source commit, then document command identity interfaces.~~
-   **Done for API contract at `v1.0.4` / `3158e077…`.** Remaining:
+   **Source inventory complete at `v1.0.4` / `3158e077…`; runtime qualification is open.** Remaining:
    1b. Live private-Telegram run on a host at that pin confirming `SessionSource` fields
    and slash access policy for the configured owner.
 2. Identify public supported auth APIs for ChatGPT and Claude separately. Verify
@@ -121,6 +126,6 @@ gateway policy alone is enough for credential operations):
 5. Establish restart semantics for pending flows; choose host-owned state where
    possible. Do not persist credential-bearing state in plugin-owned files.
 
-No provider API names or stable compatibility versions are invented beyond the
-identity dispatch contract above. The real-host doctor result is recorded separately
+No authentication runtime is qualified by this source inspection. The identity
+dispatch contract above still needs runtime and authorization evidence. The real-host doctor result is recorded separately
 in `docs/verification.md`.
