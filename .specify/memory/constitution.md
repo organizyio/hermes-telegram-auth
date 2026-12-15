@@ -1,4 +1,4 @@
-# Organizy Open Source Constitution
+# Hermes Telegram Auth Constitution
 
 ## I. Public contracts and ownership
 
@@ -31,6 +31,13 @@ Keep feature specifications canonical in this repository. Agent integrations may
 render instructions or execute work without creating a second source of truth.
 Prefer upstream configuration over maintaining a fork. Pin reviewed dependencies
 and upgrade them through focused, verified changes.
+
+## Plugin-specific constraints
+
+Use a flat native general-plugin root and the public registration API. Reuse
+existing Hermes providers; never add a competing credential store. Credential
+operations require explicit trusted owner, private-chat, and active-profile
+binding. The current diagnostic slice performs no authentication or refresh.
 
 ## Governance
 

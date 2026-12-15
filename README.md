@@ -1,39 +1,65 @@
-# Organizy Open Source Template
+# Hermes Telegram Auth
 
-A language-neutral starting point for Organizy community projects, with GitHub
-community files, baseline CI, and pinned [Spec Kit](https://github.com/github/spec-kit)
-support. This repository is a template, not an application.
+Community-maintained Hermes command plugin for subscription authentication from
+Telegram. Maintained by Organizy; not an official Nous Research plugin.
 
-## Start a project
+**Status: Spec Kit pilot scaffold. Authentication and model refresh are planned,
+not implemented.** The current plugin only registers `/subauth help` and
+`/subauth status`; it never reads, writes, or transmits credentials.
 
-1. Choose **Use this template → Create a new repository** on GitHub, or run:
-   ```sh
-   gh repo create organizyio/your-project --public --template organizyio/oss-template --clone
-   cd your-project
-   ```
-2. Replace this README with the project's purpose, maturity, installation,
-   first working example, compatibility, development commands, and license.
-3. Review `LICENSE`, `SECURITY.md`, `CODEOWNERS`, and the project constitution.
-4. Run `make check`. Add the language-specific checks your project needs.
-5. Follow [the Spec Kit guide](docs/spec-kit.md) for substantial features.
+## Install the diagnostic scaffold
 
-The first pilot is [hermes-telegram-auth](https://github.com/organizyio/hermes-telegram-auth).
-See [the project catalog](docs/projects.md) and [template adoption](docs/template-adoption.md).
+Requires a Hermes installation supporting native `plugin.yaml` plugins and
+`ctx.register_command`. No Python dependencies beyond the Hermes host are needed.
+The plugin root is the repository root.
+
+```sh
+hermes plugins install organizyio/hermes-telegram-auth
+hermes plugins enable hermes-telegram-auth
+```
+
+In a Hermes chat (including Telegram), run:
+
+```text
+/subauth help
+/subauth status
+```
+
+The status response explicitly reports that authentication is unavailable. Commands
+such as `login`, `logout`, and `refresh` currently return help and perform no action.
+No provider implementation, OAuth flow, or credential storage is bundled.
+
+## Planned behavior
+
+An authorized owner in a private Telegram chat will be able to initiate supported
+ChatGPT/Claude subscription flows through existing Hermes providers, inspect
+redacted status, and refresh provider model availability. Credentials remain in
+the active Hermes profile. See the [feature specification](specs/001-telegram-subscription-auth/spec.md),
+[implementation plan](specs/001-telegram-subscription-auth/plan.md), and
+[remaining tasks](specs/001-telegram-subscription-auth/tasks.md).
+
+Provider integration and trusted caller identity require qualification against a
+pinned Hermes release before enabling sensitive commands. This scaffold has no
+claimed production or end-to-end Telegram compatibility.
 
 ## Development
 
-Python 3.11+ and Make are sufficient for the baseline checks. Spec Kit also needs
-[uv](https://docs.astral.sh/uv/). Start with:
+Python 3.11+ and Make:
 
 ```sh
 make check
-./scripts/speckit.sh version
 ```
 
-CI runs repository checks; it does not execute an AI agent. Product repositories
-must add their own build, lint, test, and release jobs before shipping software.
+With Hermes available, validate against a disposable home:
+
+```sh
+HERMES_HOME="$(mktemp -d)" hermes plugins doctor --ci "$PWD"
+```
+
+The repository was generated from [organizyio/oss-template](https://github.com/organizyio/oss-template).
+It includes Spec Kit v1.5.1 skills for Codex; see [the workflow guide](docs/spec-kit.md)
+and [pilot notes](docs/pilot.md). Use `./scripts/speckit.sh version` to inspect the pinned CLI.
 
 ## License
 
-MIT. Bundled Spec Kit assets retain their upstream attribution in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT. See [third-party attribution](THIRD_PARTY_NOTICES.md).

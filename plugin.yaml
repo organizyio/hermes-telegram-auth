@@ -1,0 +1,4 @@
+name: hermes-telegram-auth
+version: 0.1.0
+description: "Subscription-auth command plugin pilot; diagnostic scaffold only, no authentication yet."
+author: "Organizy contributors"
