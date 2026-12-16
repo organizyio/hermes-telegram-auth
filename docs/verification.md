@@ -63,3 +63,21 @@ in one home. Do not use provider logout as an account disconnect.
 PRs check the reviewed pin. After merge to the default branch, the scheduled
 workflow checks the latest stable tag daily. A passing observation never enables
 a provider. Follow [release acceptance](release-acceptance.md) for live gates.
+
+## Diagnostic menu
+
+The host probe dispatches the synchronous handler on a worker thread and
+supplies a simulated answer to the real chooser. This checks host integration
+without creating a bot. On the pinned checkout, these upstream suites also
+passed locally (25 tests with pytest 9.1.1 and pytest-asyncio 1.4.0).
+
+```sh
+python -m pytest -q -o addopts= tests/gateway/test_telegram_clarify_buttons.py \
+  tests/hermes_cli/test_plugin_ask_choice.py \
+  tests/gateway/test_clarify_card_retire_on_timeout.py
+```
+
+Run the command from the disposable Hermes checkout with an isolated test
+home. The suites exercise mocked Telegram rendering, sender, chat and message
+checks, text fallback and timeout. They do not prove live delivery or replay
+rejection for a sensitive action.

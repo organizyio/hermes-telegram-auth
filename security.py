@@ -29,16 +29,8 @@ def _identifier(value: object) -> bool:
             and re.fullmatch(r"[a-zA-Z0-9_.:@-]{1,128}", value) is not None)
 
 
-def authorize(
-    source: object, *, owner_id: object, active_profile: str | None,
-    provider: str, target_id: str | None,
-) -> Scope | None:
-    """Call only with trusted context from a qualified host.
-
-    Resolve one owner for the effective profile and one isolated host target
-    before calling. Pass None for unresolved or ambiguous values. A route label
-    can veto a conflicting profile but cannot establish the effective profile.
-    """
+def private_sender(source: object) -> str | None:
+    """Check the Telegram DM envelope. This alone grants no account access."""
     platform = getattr(source, "platform", None)
     if getattr(platform, "value", platform) != "telegram":
         return None
@@ -52,7 +44,23 @@ def authorize(
 
     actor = _telegram_id(getattr(source, "user_id", None))
     chat = _telegram_id(getattr(source, "chat_id", None))
-    if not actor or actor != chat or actor != _telegram_id(owner_id):
+    if not actor or actor != chat:
+        return None
+    return actor
+
+
+def authorize(
+    source: object, *, owner_id: object, active_profile: str | None,
+    provider: str, target_id: str | None,
+) -> Scope | None:
+    """Call only with trusted context from a qualified host.
+
+    Resolve one owner for the effective profile and one isolated host target
+    before calling. Pass None for unresolved or ambiguous values. A route label
+    can veto a conflicting profile but cannot establish the effective profile.
+    """
+    actor = private_sender(source)
+    if not actor or actor != _telegram_id(owner_id):
         return None
     if provider not in ("chatgpt", "claude"):
         return None
@@ -60,4 +68,4 @@ def authorize(
         return None
     if getattr(source, "profile", None) not in (None, active_profile):
         return None
-    return Scope(actor, chat, active_profile, provider, target_id)
+    return Scope(actor, actor, active_profile, provider, target_id)

@@ -3,44 +3,55 @@
 Community-maintained Hermes command plugin for subscription authentication from
 Telegram. Maintained by Organizy; not an official Nous Research plugin.
 
-**Status: Spec Kit pilot scaffold. Authentication and model refresh are planned,
-not implemented.** The current plugin only registers `/subauth help` and
-`/subauth status`; it never reads, writes, or transmits credentials.
+**Development preview.** Use the private Telegram menu to check which
+subscription operations are available. The plugin cannot authenticate, inspect
+an account, disconnect it or refresh models yet. It never opens a credential
+store. **The first release is blocked.**
 
-## Install the diagnostic scaffold
+## Try the development branch
 
-Requires a Hermes installation supporting native `plugin.yaml` plugins and
-`ctx.register_command`. No Python dependencies beyond the Hermes host are needed.
-The plugin root is the repository root.
+Use a disposable Hermes installation for this preview. The tested host is
+Hermes v1.0.4 on Python 3.14. From a checkout of this branch with a clean
+test home, copy the flat plugin into that home and enable it. Use an empty
+destination to avoid replacing another installation.
 
 ```sh
-hermes plugins install organizyio/hermes-telegram-auth
-hermes plugins enable hermes-telegram-auth
+target="${HERMES_HOME:?set a disposable Hermes home}/plugins/hermes-telegram-auth"
+mkdir -p "$HERMES_HOME/plugins" && mkdir "$target" &&
+  cp plugin.yaml ./*.py "$target/" &&
+  hermes plugins enable hermes-telegram-auth
 ```
 
-In a Hermes chat (including Telegram), run:
+Restart the test gateway. In a private chat with its Telegram bot, try
+`/subauth` or `/subauth menu`. Hermes presents ChatGPT, Claude and Help choices.
+The host controls how they render and may include an Other option. Never
+enter tokens, passwords, authorization codes or callback URLs in chat.
 
-```text
-/subauth help
-/subauth status
-```
+| Command | Result |
+| --- | --- |
+| `/subauth help` | Text usage, also shown if the picker is unavailable |
+| `/subauth status` | Plugin readiness only |
+| `/subauth status chatgpt` | ChatGPT support and host sign-in guidance |
+| `/subauth status claude` | Claude support and host sign-in guidance |
 
-The status response explicitly reports that authentication is unavailable. Commands
-such as `login`, `logout`, and `refresh` currently return help and perform no action.
-No provider implementation, OAuth flow, or credential storage is bundled.
+Buttons and commands display static guidance. Neither a button tap nor a
+typed choice authorizes any account operation. The plugin uses the native
+Hermes chooser inside the command handler, preserving gateway command policy.
 
-## Planned behavior
+## Compatibility and release requirements
 
-An authorized owner in a private Telegram chat will be able to initiate supported
-ChatGPT/Claude subscription flows through existing Hermes providers, inspect
-redacted status, and refresh provider model availability. Credentials remain in
-the active Hermes profile. See the [feature specification](specs/001-telegram-subscription-auth/spec.md),
-[implementation plan](specs/001-telegram-subscription-auth/plan.md), and
-[remaining tasks](specs/001-telegram-subscription-auth/tasks.md).
+| Target | Current evidence |
+| --- | --- |
+| Hermes v1.0.4 | Real plugin discovery and dispatch with simulated Telegram input |
+| ChatGPT | No native device login hooks on the tested provider profile. The CLI saves credentials independently. |
+| Claude | Remote completion and isolated CLI sign-in remain unverified. |
+| Multiple accounts | Sequential CLI removal tested offline. Concurrent changes, strict selection and fallback remain unverified. |
 
-Provider integration and trusted caller identity require qualification against a
-pinned Hermes release before enabling sensitive commands. This scaffold has no
-claimed production or end-to-end Telegram compatibility.
+See [verification](docs/verification.md) for reproducible checks and
+[release acceptance](docs/release-acceptance.md) for the required live evidence.
+The [feature specification](specs/001-telegram-subscription-auth/spec.md),
+[plan](specs/001-telegram-subscription-auth/plan.md) and
+[task list](specs/001-telegram-subscription-auth/tasks.md) track delivery.
 
 ## Development
 

@@ -2,12 +2,16 @@
 
 ## Implemented
 
-- `/subauth` or `/subauth help`: fixed usage and maturity message.
-- `/subauth status`: fixed diagnostic status; no auth-state inspection.
-- Any other input: fixed usage message; never echo the input or take action.
+- `/subauth` and `/subauth menu` use the native Hermes choice prompt in a
+  private Telegram conversation. Other contexts receive text help.
+- `/subauth help` and `/subauth status` return usage and diagnostic status.
+- `status <provider>` and `login <provider>` return the same static provider
+  guidance as the menu. Other recognized provider actions report unavailable.
+- Unrecognized input, picker cancellation and transport failures return help.
+  Never echo input. No diagnostic action reads account state.
 
-The plugin registers `subauth` exactly once using the public host API. All current
-responses are public, contain no runtime-derived data, and have no side effects.
+The plugin registers one slash command. Hermes owns button rendering,
+timeouts and delivery. A choice has no authority to modify an account.
 
 ## Planned, Disabled
 

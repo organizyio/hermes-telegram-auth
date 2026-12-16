@@ -4,6 +4,8 @@ import importlib.util
 from pathlib import Path
 import sys
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -65,6 +67,38 @@ class PluginTests(unittest.TestCase):
                 self.assertEqual(response, expected)
                 self.assertNotIn(marker, response)
 
+
+    def test_native_picker_is_private_and_has_no_provider_side_effects(self):
+        source = SimpleNamespace(platform="telegram", user_id="7", chat_id="7", chat_type="dm")
+        self.ctx.ask_choice = Mock(return_value="chatgpt")
+        for args in ("", "menu"):
+            for provider in ("chatgpt", "claude"):
+                self.ctx.ask_choice.return_value = provider
+                reply = self.handler(args, source=source, platform="telegram")
+                self.assertEqual(reply, self.handler("status " + provider))
+                self.assertIn("unavailable", reply)
+        self.assertEqual(self.ctx.ask_choice.call_count, 4)
+        self.ctx.ask_choice.reset_mock()
+        for key, value in (("chat_type", "group"), ("chat_id", "8"), ("user_id", None),
+                           ("delivered_via_upstream_relay", True)):
+            bad = SimpleNamespace(**{**vars(source), key: value})
+            self.assertEqual(self.handler("menu", source=bad, platform="telegram"), self.handler("help"))
+        self.handler("menu", source=source, platform="discord")
+        self.ctx.ask_choice.assert_not_called()
+
+    def test_choice_cancel_timeout_and_transport_errors_return_help(self):
+        source = SimpleNamespace(platform="telegram", user_id=7, chat_id=7, chat_type="private")
+        self.ctx.ask_choice = Mock(side_effect=[None, "secret-marker", [], RuntimeError("secret-marker")])
+        for _ in range(4):
+            reply = self.handler("menu", source=source, platform="telegram")
+            self.assertEqual(reply, self.handler("help"))
+        self.assertEqual(self.ctx.ask_choice.call_count, 4)
+
+    def test_all_remote_operations_remain_disabled(self):
+        for provider in ("chatgpt", "claude"):
+            for verb in ("login", "cancel", "refresh", "logout", "accounts"):
+                self.assertIn("unavailable", self.handler(f"{verb} {provider}"))
+        self.assertEqual(self.handler("menu"), self.handler("help"))
 
 
 if __name__ == "__main__":

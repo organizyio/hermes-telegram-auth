@@ -59,6 +59,19 @@ async def probe(source, home):
             require(any(term in reply.lower() for term in ("unavailable", "not implemented")),
                     "Unconfigured status did not report unavailable authentication")
 
+    # Hermes runs synchronous slash handlers on a worker thread. Bind only
+    # the answer transport and exercise the actual host picker and dispatcher.
+    from hermes_cli.plugin_choices import bind_asker
+
+    def choose(question, labels):
+        require(labels == ["ChatGPT", "Claude", "Help"], "Unexpected diagnostic choices")
+        return labels[0]
+
+    with bind_asker(choose):
+        reply = await asyncio.to_thread(invoke_plugin_command, handler, "menu", **context)
+        require(reply.startswith("ChatGPT") and "unavailable" in reply,
+                "Native picker did not dispatch a diagnostic")
+
     from providers import get_provider_profile
     profile = get_provider_profile("openai-codex")
     require(profile is not None, "Missing built-in ChatGPT provider profile")
@@ -71,7 +84,7 @@ async def probe(source, home):
     names = [name for name in dir(plugins.PluginContext) if not name.startswith("_")]
     require("register_command" in names, "Public register_command missing")
     print(json.dumps({
-        "discovery": "passed", "dispatch": "passed", "telegram": "synthetic",
+        "discovery": "passed", "dispatch": "passed", "picker": "passed", "telegram": "synthetic",
         "public_context_candidates": [name for name in names if any(
             word in name for word in ("auth", "credential", "profile", "login", "model", "account")
         )],
