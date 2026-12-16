@@ -53,3 +53,6 @@ jobs:
       - name: Check native storage and profile fallback with synthetic plan grants
         if: github.event_name == 'pull_request'
         run: .tmp/hermes/.venv/bin/python scripts/probe-provider-storage.py .tmp/hermes
+      - name: Exercise plan registration and inference against loopback servers
+        if: github.event_name == 'pull_request'
+        run: .tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --simulate

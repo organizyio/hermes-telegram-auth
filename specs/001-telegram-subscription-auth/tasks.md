@@ -73,3 +73,5 @@ only implemented user story. Provider actions depend on host qualification.
 
 - [x] T032 Compare same-name and separate provider registration, direct synthetic completion, CLI delegation and dashboard dispatch on the pinned host. [Results](../../docs/verification.md#provider-extension-on-hermes-v104) leave T008, T010 and T014 open.
 - [x] T033 Investigate [provider-owned ChatGPT sign-in](research.md#provider-owned-chatgpt-sign-in) and [test native grant persistence, rotation, removal and profile inheritance](../../docs/verification.md#provider-owned-storage-on-hermes-v104) offline. Live sign-in remains unverified.
+- [x] T034 Exercise first registration, PKCE exchange, OIDC checks, native credential selection, streaming inference and revocation with a [local simulator](../../docs/verification.md#provider-owned-callback-and-exchange).
+- [x] T035 Verified [live desktop registration and inference](../../docs/verification.md#live-result-on-2026-12-16) in a disposable Hermes home. The successful session was revoked. Telegram acceptance remains open.

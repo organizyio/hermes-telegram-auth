@@ -9,8 +9,9 @@ an account, disconnect it or refresh models yet. It never opens a credential
 store. **The first release is blocked.**
 
 The [provider-owned sign-in investigation](specs/001-telegram-subscription-auth/research.md#provider-owned-chatgpt-sign-in)
-verified native Hermes storage with synthetic grants. Live ChatGPT sign-in
-and remote browser handoff remain unverified.
+now includes a [standalone callback and exchange probe](docs/verification.md#provider-owned-callback-and-exchange).
+[Live desktop verification](docs/verification.md#live-result-on-2026-12-16) passed for Hermes credential selection and direct streaming inference.
+Telegram sign-in remains disabled.
 
 ## Try the development branch
 

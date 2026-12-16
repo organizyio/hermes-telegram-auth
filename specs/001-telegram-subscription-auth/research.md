@@ -391,3 +391,11 @@ distinction. Exercise a provider-owned callback and exchange through the
 public auth handler before adding a live flow. Reject a missing issued ID
 on first registration or a changed ID on reauthorization. Test that neither
 case writes to the native pool.
+
+### First registration experiment
+
+T034 exercises the public provider auth handler with a loopback callback
+and a simulated issuer. The first successful exchange uses the issued ID.
+The native pool retains the validated identity and grant. A second add is
+rejected to avoid replacing a registration. See the [test matrix and live procedure](../../docs/verification.md#provider-owned-callback-and-exchange).
+The experiment leaves returning-account validation and remote handoff open.
