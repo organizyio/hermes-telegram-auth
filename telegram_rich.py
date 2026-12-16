@@ -64,8 +64,6 @@ class Dashboard:
 
     async def tap(self, update, ctx):
         query = update.callback_query
-        with suppress(Exception):
-            await query.answer()
         async with self.lock:
             if (
                 not self.owner(update, ctx)
@@ -73,12 +71,19 @@ class Dashboard:
                 or query.message.message_id != self.message
                 or query.data not in self.actions
             ):
+                with suppress(Exception):
+                    await query.answer(
+                        "This screen has expired. Send /subauth to reopen."
+                    )
                 return
+            with suppress(Exception):
+                await query.answer()
             await self.run(self.actions[query.data])
 
     async def cancel(self, update, ctx):
         async with self.lock:
             if self.owner(update, ctx) and self.challenge:
+                self.observe("cancel-keyboard")
                 await self.run("cancel")
 
     async def command(self, source, action):
@@ -109,7 +114,7 @@ class Dashboard:
                 )
                 return
             except Exception:  # noqa: BLE001
-                pass
+                self.observe("replace")
         result = await self.bot.do_api_request("sendRichMessage", api_kwargs=payload)
         self.message = result["message_id"]
         await self.delete(previous)
@@ -133,6 +138,7 @@ class Dashboard:
             if action == "close":
                 await self.delete(self.message)
                 self.message = None
+                self.observe("close")
                 return
             entry = await asyncio.to_thread(native_cli.selected, self.scope)
             note = ""
@@ -174,6 +180,14 @@ class Dashboard:
                 note = "Test passed. ChatGPT replied through Hermes."
             elif action == "finished":
                 note = self.login.outcome
+                if entry:
+                    self.observe(
+                        "auto-refreshed"
+                        if (self.scope, entry.id) in self.login.catalog
+                        else "no-catalog"
+                    )
+                elif note == "ChatGPT sign-in cancelled.":
+                    self.observe("cancelled")
             elif action == "cancel":
                 note = "No pending sign-in."
             if not self.valid():

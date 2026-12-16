@@ -365,6 +365,8 @@ It cannot check the phone clipboard or keyboard layout.
 On a dedicated bot, cancel the first prompt using the reply keyboard.
 Confirm it disappears. Start again and use Copy code and Open OpenAI.
 Approve on the phone. Look for automatic completion, refresh the list,
-open View models, return and run Test connection last. The live runner
-exits after a successful inference and removes the temporary home.
+open View models, return and run Test connection. Open Subscriptions
+and press Close after the checks. The live runner waits for the model
+list, a live refresh and inference before Close ends the test and removes
+the temporary home. It times out after 20 minutes.
 Do not capture a screenshot containing a code.

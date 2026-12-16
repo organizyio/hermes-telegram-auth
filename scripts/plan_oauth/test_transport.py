@@ -29,9 +29,16 @@ async def poll(handler, bridge, active):
     done = asyncio.Event()
     device = os.getenv("SUBAUTH_MODE") == "native-cli"
 
+    stages = set()
+
     def report(stage):
         print("Rich screen:", stage, flush=True)
-        if stage == "verified" and active():
+        stages.add(stage)
+        if (
+            stage == "close"
+            and {"verified", "refreshed", "models"} <= stages
+            and active()
+        ):
             done.set()
 
     if device:

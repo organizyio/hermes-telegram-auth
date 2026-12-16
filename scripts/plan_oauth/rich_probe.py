@@ -86,6 +86,14 @@ async def exercise(handler, actor, command, response):
     response.reset_mock()
     await tap("Test connection")
     check(response.called and "Test passed" in str(payload()), "Rich inference")
+    await tap("Subscriptions")
+    await tap("ChatGPT Plus / Pro")
+    await tap("View models")
+    await tap("Back")
+    await tap("Refresh models")
+    await tap("Subscriptions")
+    await tap("Close")
+    check(not dash.actions and dash.message is None, "Close after inference")
     print(
         "PASS: rich callbacks, clipboard payload, cancellation, model refresh and inference"
     )
