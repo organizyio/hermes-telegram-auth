@@ -57,3 +57,12 @@ requests. Check for new stable releases daily. A new version starts unqualified.
 Record exact revisions, tests, unsupported capabilities and recovery steps
 before updating compatibility claims. Run [live acceptance](checklists/acceptance.md)
 for each release candidate with owner consent. Keep secrets out of CI and evidence.
+
+## First registration qualification
+
+Run a provider-owned first registration outside Telegram in a disposable
+Hermes home. Exercise the browser callback, grant validation, native pool
+save and selection against a local identity server before operator-approved
+live qualification. Require a completed streaming response and record
+revocation separately. Only the simulator may run on CI. The experiment
+does not enable production commands or change the bundled provider.

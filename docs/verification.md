@@ -190,3 +190,50 @@ Only the test harness reads the resulting disposable auth files.
 These checks cover persistence and selection only. Local removal does not
 prove revocation. No real authorization, Telegram exchange, concurrent
 refresh, model discovery or inference took place.
+
+## Provider-owned callback and exchange
+
+Use the clean pinned Hermes v1.0.4 checkout with Python 3.14 and the
+Telegram extra from the host workflow. Run from this repository root.
+
+```sh
+.tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --simulate
+```
+
+The simulator uses a local authorization server, a loopback listener on a
+random port, disposable RSA signing keys, and a real Hermes provider and
+credential pool. It checks that wrong state, duplicate parameters, denial,
+missing or bootstrap client IDs never reach exchange. It checks the same
+redirect URI, issued client ID and PKCE verifier at exchange. Invalid
+signatures, expired or mismatched identity claims, missing plan permission
+and cancellation during exchange must leave the pool empty. The successful
+case checks registration metadata after reloading, rejects another add,
+selects the native grant and tests incomplete and completed response streams.
+The simulator also verifies the refresh token and client ID used to revoke.
+
+### Live first registration on macOS
+
+Only the local operator should run this check. It opens the system browser
+and requires approval in the same machine's browser within five minutes.
+
+```sh
+.tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --live
+```
+
+This registers Hermes Telegram Auth with OpenAI for a temporary host.
+Use a test account eligible for ChatGPT plan usage. The probe loads signing
+keys before opening the browser and only proceeds after verified sign-in.
+It uses the selected Hermes grant to list visible models and send one
+streaming “Reply with OK” request to the first visible model. That request
+uses plan quota. The probe requires a completed response and attempts to
+revoke the temporary session after selection, including on inference failure.
+The temporary home is deleted on exit. Revocation leaves the app registration
+in ChatGPT. If interrupted or revocation is unconfirmed, disconnect the test
+registration in ChatGPT settings. Never share a callback URL or code.
+
+This standalone experiment registers a provider only inside the probe.
+It preserves the user's existing configuration and uses the native pool
+as its only persistent grant store. The live request checks direct Responses
+API access with a Hermes-selected grant. Full Hermes agent routing, returning
+accounts, concurrent sessions and remote Telegram sign-in remain separate
+release checks. CI runs the simulator only.
