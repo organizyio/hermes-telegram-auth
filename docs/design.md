@@ -1,19 +1,16 @@
-# Plugin design
+# Plugin architecture
 
-The repository root is the native Hermes plugin root: `plugin.yaml` and
-`__init__.py` exporting `register(ctx)`. It is a general command plugin, not a
-`kind: model-provider` plugin. No wrapper directory or `docs/superpowers/` tree
-is required.
+The flat repository root exports `register(ctx)` from [the entry point](../__init__.py).
+This is a general command plugin. Hermes owns slash-command policy,
+Telegram transport, credentials and model selection.
 
-The current implementation is deliberately inert: one `/subauth` command returns
-constant help/status text. It does not inspect the environment, call a provider,
-load credentials, or modify Hermes configuration. Other subcommands return help.
+- [Owner authorization](../security.py) and [login orchestration](../telegram_login.py)
+  check the caller, pinned host, default home and pending attempt.
+- Browser mode uses [provider registration](../chatgpt_auth.py) and the Hermes
+  choice picker. Native CLI mode uses [device login](../native_cli.py) in
+  a temporary Hermes home before an authorized import into the native pool.
+- The [dashboard](../telegram_rich.py) registers scoped Telegram handlers.
+  [Screen builders](../rich_screens.py) produce rich blocks and reply markup.
 
-The planned design adds owner authorization, a host-provider bridge, bounded
-pending flows, and model refresh only after the compatible upstream APIs are
-qualified. Proposed `security.py`, `chatgpt_auth.py`, `claude_auth.py`, and
-`models_refresh.py` modules are deferred until those interfaces are established.
-See the feature plan for boundaries and acceptance criteria.
-
-Upstream plugin reference:
-[Hermes plugin guide](https://hermesagent.com/docs/developer-guide/plugins)
+See [installation](../README.md), [interaction design](../DESIGN.md)
+and the [feature plan](../specs/001-telegram-subscription-auth/plan.md).

@@ -9,6 +9,8 @@ an explicitly configured, isolated default home. Other installations get
 diagnostics only. The first release remains blocked on lifecycle and isolation
 checks. See [verification](docs/verification.md#telegram-and-hermes-inference).
 
+Explore the [Telegram UX flows](docs/ux/README.md) and [design guide](DESIGN.md).
+
 ## Try the development branch
 
 Use a disposable Hermes installation for this preview. The tested host is

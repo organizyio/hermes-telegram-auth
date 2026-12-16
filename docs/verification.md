@@ -370,3 +370,23 @@ and press Close after the checks. The live runner waits for the model
 list, a live refresh and inference before Close ends the test and removes
 the temporary home. It times out after 20 minutes.
 Do not capture a screenshot containing a code.
+
+### Live rich message result on 2026-12-16
+
+The dedicated owner bot sent Telegram rich blocks with embedded actions
+and a separate Cancel reply keyboard. The gateway recorded keyboard
+cancellation, a new prompt, automatic live discovery after phone approval,
+manual refresh, model listing and completed inference through Hermes.
+One device-page attempt showed an OpenAI error before approval reached the
+gateway. Cancelling and using a fresh code succeeded. No SSH was used.
+
+The original test runner stopped after inference and left visible buttons
+offline. The revised test keeps the bot connected through navigation.
+Telegram can reject an in-place edit. The live run exercised the replacement
+message path and subsequent button callbacks. Clipboard contents stay on
+the client and are never inspected by the test runner.
+
+The revised runner ended with a timeout after the successful interactions.
+No final Close event was recorded. The navigation probe covers Back,
+Subscriptions and Close in simulation. Client-level clipboard and keyboard
+behavior still needs explicit visual confirmation.

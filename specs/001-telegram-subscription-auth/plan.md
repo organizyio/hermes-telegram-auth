@@ -2,7 +2,7 @@
 
 **Feature**: `001-telegram-subscription-auth` | **Date**: 2026-12-16
 **Spec**: [spec.md](spec.md)
-**Status**: Diagnostic slice implemented; sensitive features gated on research
+**Status**: Single-owner ChatGPT preview implemented. See the [Telegram UI contract](contracts/telegram-ui.md).
 
 ## Summary
 
