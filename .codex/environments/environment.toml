@@ -1,0 +1,22 @@
+# Shared version-1 local environment; review setup/actions in the desktop app.
+# Format reference: openai/codex at 8f3431054fe44dbf0d901bb12c522bb87c64fd47.
+version = 1
+name = "Organizy development"
+
+[setup]
+script = "./scripts/bootstrap.sh"
+
+[[actions]]
+name = "Verify environment"
+icon = "run"
+command = "./scripts/verify-environment.sh --full"
+
+[[actions]]
+name = "Check"
+icon = "run"
+command = "make check"
+
+[[actions]]
+name = "Lint"
+icon = "run"
+command = "make lint"

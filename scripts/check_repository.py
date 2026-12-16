@@ -7,6 +7,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
+    "scripts/bootstrap.sh", "scripts/verify-environment.sh", "requirements-dev.txt",
+    ".codex/environments/environment.toml", ".cursor/environment.json", ".cursor/worktrees.json",
+    "docs/environments.md", "config/environment-schema.json",
     "DEVELOPMENT.md", "SUPPORT.md", "CITATION.cff",
     ".devcontainer/devcontainer.json", ".devcontainer/Dockerfile",
     ".markdownlint-cli2.jsonc", ".pre-commit-config.yaml", "scripts/precommit.sh",
@@ -34,7 +37,11 @@ if "[PROJECT_NAME]" in (ROOT / ".specify/memory/constitution.md").read_text():
 # A template must not accidentally publish local settings or runtime credentials.
 tracked = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT, text=True).splitlines()
 for name in tracked:
-    if name.startswith((".venv/", ".codex/", "node_modules/", ".specify/cache/")) or Path(name).name == ".env":
+    if ((name.startswith(".codex/") and name != ".codex/environments/environment.toml")
+        or (name.startswith(".cursor/") and name not in {".cursor/environment.json", ".cursor/worktrees.json"})
+        or name.startswith((".venv/", "node_modules/", ".specify/cache/"))
+        or Path(name).name == ".env"
+        or (Path(name).name.startswith(".env.") and Path(name).name != ".env.example")):
         errors.append(f"Local-only artifact: {name}")
 if errors:
     print("\n".join(errors), file=sys.stderr)

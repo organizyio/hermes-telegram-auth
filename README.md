@@ -44,6 +44,8 @@ claimed production or end-to-end Telegram compatibility.
 
 ## Development
 
+For Codex and local/cloud agent setup, see [environments](docs/environments.md).
+
 See [DEVELOPMENT.md](DEVELOPMENT.md) for local setup, the dev container, and
 pre-commit checks; [SUPPORT.md](SUPPORT.md) explains where to get help.
 

@@ -1,0 +1,7 @@
+{
+  "build": {
+    "dockerfile": "../.devcontainer/Dockerfile",
+    "context": ".."
+  },
+  "install": "./scripts/bootstrap.sh --no-hooks && ./scripts/verify-environment.sh --full"
+}
