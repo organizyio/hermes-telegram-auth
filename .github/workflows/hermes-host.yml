@@ -50,3 +50,6 @@ jobs:
       - name: Compare custom and bundled device login dispatch
         if: github.event_name == 'pull_request'
         run: .tmp/hermes/.venv/bin/python scripts/probe-dashboard-oauth.py .tmp/hermes --extensions
+      - name: Check native storage and profile fallback with synthetic plan grants
+        if: github.event_name == 'pull_request'
+        run: .tmp/hermes/.venv/bin/python scripts/probe-provider-storage.py .tmp/hermes

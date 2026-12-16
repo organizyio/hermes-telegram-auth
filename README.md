@@ -8,6 +8,10 @@ subscription operations are available. The plugin cannot authenticate, inspect
 an account, disconnect it or refresh models yet. It never opens a credential
 store. **The first release is blocked.**
 
+The [provider-owned sign-in investigation](specs/001-telegram-subscription-auth/research.md#provider-owned-chatgpt-sign-in)
+verified native Hermes storage with synthetic grants. Live ChatGPT sign-in
+and remote browser handoff remain unverified.
+
 ## Try the development branch
 
 Use a disposable Hermes installation for this preview. The tested host is
