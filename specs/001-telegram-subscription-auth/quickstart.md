@@ -6,7 +6,7 @@ make check
 ```
 
 With a Hermes host available, run the plugin doctor with a disposable home as
-shown in README.md. Install the plugin and invoke `/subauth status` to inspect
+shown in README.md. Install the plugin and invoke `/subauth menu` or `/subauth status` to inspect
 its explicitly unavailable authentication status.
 
 For work on this feature from main:

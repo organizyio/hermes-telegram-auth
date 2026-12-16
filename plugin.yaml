@@ -1,4 +1,4 @@
 name: hermes-telegram-auth
 version: 0.1.0
-description: "Subscription-auth command plugin pilot; diagnostic scaffold only, no authentication yet."
+description: "Private Telegram subscription diagnostics and provider support. Authentication disabled."
 author: "Organizy contributors"
