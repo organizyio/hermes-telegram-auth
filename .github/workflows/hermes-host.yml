@@ -1,0 +1,43 @@
+name: Hermes host compatibility
+on:
+  pull_request:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Resolve latest stable release for scheduled or manual observation
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh api repos/NousResearch/hermes-agent/releases/latest --jq .tag_name)"
+          git check-ref-format "refs/tags/$tag"
+          echo "HERMES_TAG=$tag" >> "$GITHUB_ENV"
+      - name: Checkout disposable host
+        run: |
+          ref=3158e0779add50282a6fa69e16e4eb2a26a9a623
+          if [[ -n "${HERMES_TAG:-}" ]]; then ref="refs/tags/$HERMES_TAG:refs/tags/$HERMES_TAG"; fi
+          git init .tmp/hermes
+          git -C .tmp/hermes fetch --depth=1 https://github.com/NousResearch/hermes-agent.git "$ref"
+          git -C .tmp/hermes checkout --detach FETCH_HEAD
+      - name: Install the host with its dependency lock
+        run: |
+          python -m pip install uv==0.11.7
+          uv sync --frozen --project .tmp/hermes --python 3.14 --extra telegram
+      - name: Exercise discovery and synthetic Telegram dispatch
+        run: |
+          flags=()
+          if [[ -n "${HERMES_TAG:-}" ]]; then flags+=(--latest-release "$HERMES_TAG"); fi
+          .tmp/hermes/.venv/bin/python scripts/qualify-hermes.py --host-source .tmp/hermes "${flags[@]}"
