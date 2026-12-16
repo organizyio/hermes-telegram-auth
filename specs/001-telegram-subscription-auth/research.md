@@ -341,3 +341,41 @@ delegated CLI paths save independently. Keep the extension test-only. Revisit
 when a supported API can bind the native login attempt to a conditional save
 on the same host-owned target used for inference. The production plugin stays
 a single command plugin and must not replace the user's provider.
+
+## Provider-owned ChatGPT sign-in
+
+T033 found a candidate for self-hosted installations. Evaluate the
+[OpenAI open-source preview](https://developers.openai.com/siwc/token-sharing-open-source)
+under a separate Hermes provider ID. Check [eligibility](https://developers.openai.com/siwc/quickstart)
+for each deployment before enabling it. Keep the Telegram menu in the command
+plugin. Leave bundled Codex credentials and callbacks alone. Hermes has
+[special handling for Codex refresh](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/agent/credential_pool.py#L1628-L1643).
+
+1. Follow [registration and sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in).
+   Use dynamic registration, a stable opaque host identifier, PKCE S256,
+   state and nonce. Validate the ID token signature, issuer, expiry, audience,
+   nonce and subject against the registration and intended account. Keep the
+   issued client ID per registration. Require `chatgpt.tokens.use.direct` for
+   plan use. Do not borrow the Codex device flow or its client ID.
+2. The callback at `http://127.0.0.1:<port>/auth/callback` reaches the browser's
+   machine. A phone browser cannot complete that callback on a remote gateway.
+   Prototype sign-in beside the browser first. For a [self-hosted VM](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms),
+   qualify a secure transfer of one registration for the same tool, user and
+   workspace. Keep the VM's own host ID and give it sole refresh ownership.
+   Never send codes, callback URLs or credentials through Telegram.
+3. Bind completion to the initiating owner, profile, account and unexpired
+   attempt. Reject cancelled or replayed completions before saving. Use the
+   native Hermes pool as the sole persistent grant store. The
+   [storage probe](../../docs/verification.md#provider-owned-storage-on-hermes-v104)
+   reproduced root grant inheritance. Require independently isolated homes
+   and OS identities for mutually untrusted users until isolation is proven.
+   A distinct provider key alone cannot enforce access control.
+4. Verify [session rotation and revocation](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)
+   with the issued client ID, including concurrent refresh and confirmed
+   logout. Verify [inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)
+   through Hermes using the intended account on the OpenAI Responses endpoint
+   with streaming enabled and storage disabled. Require a completed response,
+   model refresh and unchanged current selection.
+
+No supported phone-only handoff was established. Host-assisted login remains
+a candidate pending live qualification. T008, T010 and T014 stay open.

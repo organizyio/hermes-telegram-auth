@@ -158,3 +158,35 @@ Neither provides a supported pre-save handoff for the existing ChatGPT grant.
 A separate name would require its own authorization implementation and proof
 that inference uses the intended credentials. No live login, account migration
 or inference was attempted. Keep T008 and the first release blocked.
+
+## Provider-owned storage on Hermes v1.0.4
+
+From the repository root with the clean pinned host and its virtual environment
+installed as in the compatibility workflow, run
+
+```sh
+.tmp/hermes/.venv/bin/python scripts/probe-provider-storage.py .tmp/hermes
+```
+
+The probe installs a test provider in temporary homes. Each operation runs in
+a fresh interpreter with a minimal environment and network calls blocked.
+The fixture implements [Hermes provider callbacks](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/apps/docs/content/en/developer-guide/model-provider-plugin.md#provider-owned-auth-auth_handler-refresh_credential)
+and writes synthetic registrations through the native credential pool.
+Only the test harness reads the resulting disposable auth files.
+
+- Two grants survived CLI operations and reload. Refresh rotated the second
+  token pair. Removing that account preserved the first account and its
+  registration. File permissions excluded group and other access. The model
+  config, empty active-provider marker and bundled Codex registration held.
+- A named profile's first grant was absent from its sibling and the root.
+  **The reverse direction failed isolation.** With the same provider ID,
+  an empty sibling selected a root grant through
+  [pool inheritance](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/hermes_cli/auth.py#L931-L950).
+  The test asserts this behavior so a host change prompts review.
+- With a different provider ID absent from root, selection returned empty
+  before login and after removing the last grant. The original root account
+  remained available to root. This depends on the key staying unique.
+
+These checks cover persistence and selection only. Local removal does not
+prove revocation. No real authorization, Telegram exchange, concurrent
+refresh, model discovery or inference took place.

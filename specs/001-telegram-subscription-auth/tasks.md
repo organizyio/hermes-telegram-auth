@@ -72,3 +72,4 @@ only implemented user story. Provider actions depend on host qualification.
 ## Provider extension qualification
 
 - [x] T032 Compare same-name and separate provider registration, direct synthetic completion, CLI delegation and dashboard dispatch on the pinned host. [Results](../../docs/verification.md#provider-extension-on-hermes-v104) leave T008, T010 and T014 open.
+- [x] T033 Investigate [provider-owned ChatGPT sign-in](research.md#provider-owned-chatgpt-sign-in) and [test native grant persistence, rotation, removal and profile inheritance](../../docs/verification.md#provider-owned-storage-on-hermes-v104) offline. Live sign-in remains unverified.
