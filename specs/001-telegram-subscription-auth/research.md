@@ -379,3 +379,15 @@ plugin. Leave bundled Codex credentials and callbacks alone. Hermes has
 
 No supported phone-only handoff was established. Host-assisted login remains
 a candidate pending live qualification. T008, T010 and T014 stay open.
+
+### Why the generic PKCE helper needs a provider-owned callback
+
+On first registration OpenAI expects `dynamic_agent_client` at authorization
+and the newly issued `client_id` from the callback at token exchange.
+Hermes v1.0.4 [passes only the code into exchange](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/hermes_cli/auth_oauth_pkce_plugin.py#L500-L522)
+and [saves the configured client ID](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/hermes_cli/auth_oauth_pkce_plugin.py#L689-L693).
+Configuring the generic handler with the bootstrap ID would lose that
+distinction. Exercise a provider-owned callback and exchange through the
+public auth handler before adding a live flow. Reject a missing issued ID
+on first registration or a changed ID on reauthorization. Test that neither
+case writes to the native pool.
