@@ -75,3 +75,12 @@ before save and allow cancellation while the browser or token exchange is
 pending. Restrict the inference check to a fixed prompt with the selected native
 grant. Use the native picker and Telegram callback authority. Exercise the
 same flow with an isolated bot before enabling any production gateway.
+
+## Native CLI path
+
+Opt in per gateway process. Run the pinned Hermes CLI with fixed arguments
+and a fresh native home per attempt. Keep CLI output private and extract
+only the expected device prompt. Kill the child on cancellation or expiry.
+After exit, check the unique native row, owner, target and empty destination
+before adding it to the host pool. Use Hermes discovery and a scoped
+Responses request without changing the user's configured model.

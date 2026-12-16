@@ -219,7 +219,7 @@ class Plan:
         return model
 
     def infer(self, entry):
-        from agent.auxiliary_client import CodexAuxiliaryClient, resolve_provider_client
+        from agent.auxiliary_client import resolve_provider_client
 
         model = self.model(entry)
         client, resolved = resolve_provider_client(
@@ -237,8 +237,14 @@ class Plan:
             and client.api_key == entry.access_token,
             "Unexpected Hermes route",
         )
+        self.check_response(client, model)
+
+    @staticmethod
+    def check_response(client, model):
         # Hermes can return partial text on EOF. Require a terminal event too.
         from types import SimpleNamespace
+
+        from agent.auxiliary_client import CodexAuxiliaryClient
 
         completed = False
 

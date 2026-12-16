@@ -318,3 +318,23 @@ The validated callback completed and the helper exited successfully.
 No production bot, deployment or shared gateway was modified. This test
 used the command-only adapter harness. Full agent conversations and
 multi-profile deployment remain unverified.
+
+## Native device login preview
+
+Run the following in the pinned test installation. The synthetic probe
+uses the real Hermes CLI entry point with offline HTTP fixtures, simulated
+Telegram delivery and a stub at the inference stream boundary. It checks
+prompt validation, duplicate prevention, cancellation, owner loss,
+native credential selection, routing and unchanged model configuration.
+
+```sh
+.tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --telegram-device-simulate
+```
+
+For the live test use the dedicated bot file described above and replace
+`--telegram-device-simulate` with `--telegram-device-live`. Follow the
+[phone flow](../README.md#phone-approval). Match the public test label
+on status and inference replies. Require a completed stream, nonempty
+output, unchanged configuration and the runner's PASS line. Confirm the
+phone client separately with the operator. The runner deletes the
+temporary home on exit. This is local cleanup only.

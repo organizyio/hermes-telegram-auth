@@ -36,6 +36,7 @@ in the gateway process environment before starting it.
 | `SUBAUTH_OWNER_ID` | Same numeric Telegram user ID |
 | `SUBAUTH_HOME` | Absolute canonical path of the isolated default Hermes home |
 | `SUBAUTH_HOST_ID` | Stable UUID unique to this host. Generate once with `python3 -c 'import uuid; print(uuid.uuid4())'` |
+| `SUBAUTH_MODE` | `native-cli` for phone approval or `browser` (default) for the existing browser flow. |
 | `SUBAUTH_SSH_PORT` | Optional unused port on both machines, for example `41465`. Omit for a gateway with a local browser. |
 
 In the owner's private bot chat, send `/subauth` or `/subauth menu`.
@@ -43,11 +44,33 @@ Hermes renders numbered inline buttons and also accepts typed choices.
 
 | Command | Result |
 | --- | --- |
-| `/subauth login chatgpt` | Start one 15-minute browser approval |
+| `/subauth login chatgpt` | Start one approval lasting up to 15 minutes |
 | `/subauth status` or `/subauth status chatgpt` | Check pending login or local grant availability |
 | `/subauth cancel chatgpt` | Cancel a pending attempt before the credential save |
 | `/subauth verify chatgpt` | Send one short test request through Hermes. Uses ChatGPT plan quota. |
 | `/subauth help` | Show usage |
+
+### Phone approval
+
+Set `SUBAUTH_MODE=native-cli`, leave `SUBAUTH_SSH_PORT` unset and start
+with an empty `openai-codex` pool. Use a dedicated OS account with no
+other Codex credentials or custom endpoints. Use only a private owner DM.
+Telegram may retain the short-lived user code in messages and notifications.
+
+1. Send `/subauth` and choose **Sign in to ChatGPT**.
+2. Open [OpenAI device authorization](https://auth.openai.com/codex/device)
+   on your phone. Enter the displayed code only there and approve only
+   a request you just started. Delete the bot message. Never send a code back.
+3. Check `/subauth status`, then choose **Test inference** in `/subauth menu`.
+   Device authorization must be available for your account and workspace.
+
+Hermes runs its own CLI in a temporary home. Only the completed credential
+for this attempt can enter the gateway's native `openai-codex` pool.
+This enables use by that Hermes home. Keep it isolated. The configured model
+is preserved. Retiring the home removes local credentials without revoking
+access at OpenAI. No SSH, Mini App or public callback is needed.
+
+### Browser approval
 
 With a desktop gateway, approve in its browser. For a headless gateway with
 `SUBAUTH_SSH_PORT` set, run the following on your computer once login starts.

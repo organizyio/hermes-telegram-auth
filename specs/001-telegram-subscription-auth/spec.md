@@ -131,3 +131,11 @@ supported flows, and trusted identity delivery are research gates, recorded in
 Use existing profiles only. Exclude onboarding, provisioning, permissions
 management, separate workers or services, billing, new providers and Mini Apps.
 No private API adapters, host forks or second credential store.
+
+## Phone approval preview
+
+In an isolated single-owner default home, allow the owner to initiate
+native ChatGPT device login, check status, cancel and request one inference
+via commands or inline choices. The sole outbound challenge is the native
+user verification code and a fixed OpenAI URL in the private owner DM.
+No inbound codes, callback links, token material or shell input are accepted.

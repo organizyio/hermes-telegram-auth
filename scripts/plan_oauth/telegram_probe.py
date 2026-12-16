@@ -98,6 +98,67 @@ async def run(plan, launch, active, test_bot=False):
             platform=Platform.TELEGRAM, chat_id=chat, user_id=user, chat_type=kind
         )
         check("unavailable" in await command("login chatgpt", other), "Owner gate")
+    if os.getenv("SUBAUTH_MODE") == "native-cli":
+        import runpy
+
+        native = import_module(handler.__module__ + ".native_cli")
+        prompt = (
+            b"  1. Open this URL in your browser:\n     https://auth.openai.com/codex/device\n\n"
+            b"  2. Enter this code:\n     ABCD-1234\n\n"
+            b"Waiting for sign-in... (press Ctrl+C to cancel)\n"
+        )
+        check(native.challenge(prompt) == "ABCD-1234", "Expected prompt")
+        for invalid in (
+            prompt[:-1],
+            prompt.replace(b"auth.openai.com", b"other.invalid"),
+            prompt.replace(b"ABCD-1234", b"arbitrary output"),
+        ):
+            check(native.challenge(invalid) is None, "Unsafe CLI prompt")
+        fixture = runpy.run_path(str(root / "scripts" / "probe-native-auth.py"))[
+            "CHILD"
+        ]
+        with (
+            patch.object(native, "MAIN", fixture),
+            patch(
+                "hermes_cli.codex_models.get_codex_model_ids", return_value=["fixture"]
+            ),
+            patch.object(native.Plan, "check_response") as response,
+        ):
+            for scenario in ("cancel", "owner-change", "success"):
+                reply = await menu(0)
+                check(
+                    "ABCD-1234" in reply and "synthetic" not in reply, "Device button"
+                )
+                check(
+                    "in progress" in await command("login chatgpt"), "Duplicate login"
+                )
+                if scenario == "cancel":
+                    check("cancelled" in await command("cancel chatgpt"), "Cancel")
+                elif scenario == "owner-change":
+                    os.environ["SUBAUTH_OWNER_ID"] = "9876"
+                    await asyncio.sleep(3)
+                    os.environ["SUBAUTH_OWNER_ID"] = "1234"
+                for _ in range(100):
+                    status = await command("status")
+                    if "in progress" not in status:
+                        break
+                    await asyncio.sleep(0.2)
+                if scenario == "cancel":
+                    check(
+                        "cancelled" in status
+                        and not native.selected(bridge.binding(actor)),
+                        "Late save",
+                    )
+                elif scenario == "owner-change":
+                    check(not native.selected(bridge.binding(actor)), "Owner changed")
+                else:
+                    check("connected" in status, "Native sign-in")
+            check("completed" in await menu(2) and response.called, "Native verify")
+            check(active(), "Model changed")
+            print(
+                "PASS: Telegram device prompt, cancellation, native selection and inference routing"
+            )
+        return
     if plan.issuer.startswith("http://127.0.0.1:"):
         from threading import Event
 

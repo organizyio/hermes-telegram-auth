@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+import secrets
 from types import SimpleNamespace
 
 from chatgpt_auth import check
@@ -26,11 +27,15 @@ async def poll(handler, bridge, active):
         _thread_metadata_for_source=lambda source: None,
     )
     done = asyncio.Event()
+    device = os.getenv("SUBAUTH_MODE") == "native-cli"
+    run_id = secrets.token_hex(3)
 
     async def handle(event):
         source = event.source
         if event.get_command() != "subauth" or not bridge.binding(source):
             return None
+        if device:
+            print("Owner command received", flush=True)
         with chat_choices(runner, source, "test"):
             reply = await asyncio.to_thread(
                 invoke_plugin_command,
@@ -41,15 +46,27 @@ async def poll(handler, bridge, active):
                 session_key="test",
                 session_id="test",
             )
+        for prefix, stage in (
+            ("Open on your phone", "Device prompt prepared"),
+            ("ChatGPT connected", "Native account selected"),
+            ("ChatGPT operation failed", "Operation failed"),
+            ("ChatGPT sign-in in progress", "Pending approval"),
+        ):
+            if reply and reply.startswith(prefix):
+                print(stage, flush=True)
         if reply == "ChatGPT inference completed through Hermes.":
             check(active(), "Model changed")
             done.set()
+        if device and reply:
+            return f"Test {run_id} · {reply}"
         return reply
 
     adapter.set_message_handler(handle)
     try:
         check(await adapter.connect(), "Telegram connection failed")
         print(f"Ready for owner /subauth in @{name}", flush=True)
+        if device:
+            print(f"Test {run_id}", flush=True)
         await asyncio.wait_for(done.wait(), 1200)
         await asyncio.sleep(3)
         print("PASS: real Telegram command, login and Hermes inference", flush=True)
