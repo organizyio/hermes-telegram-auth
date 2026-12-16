@@ -66,3 +66,12 @@ save and selection against a local identity server before operator-approved
 live qualification. Require a completed streaming response and record
 revocation separately. Only the simulator may run on CI. The experiment
 does not enable production commands or change the bundled provider.
+
+## Owner Telegram integration
+
+Bind the one configured owner to an isolated default home and opaque host ID.
+Carry Hermes session context into a bounded background sign-in. Reauthorize
+before save and allow cancellation while the browser or token exchange is
+pending. Restrict the inference check to a fixed prompt with the selected native
+grant. Use the native picker and Telegram callback authority. Exercise the
+same flow with an isolated bot before enabling any production gateway.

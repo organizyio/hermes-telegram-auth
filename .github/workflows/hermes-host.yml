@@ -56,3 +56,6 @@ jobs:
       - name: Exercise plan registration and inference against loopback servers
         if: github.event_name == 'pull_request'
         run: .tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --simulate
+      - name: Exercise owner commands and Telegram inline callbacks through Hermes
+        if: github.event_name == 'pull_request'
+        run: .tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --telegram-simulate

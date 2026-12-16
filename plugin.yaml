@@ -1,4 +1,4 @@
 name: hermes-telegram-auth
 version: 0.1.0
-description: "Private Telegram subscription diagnostics and provider support. Authentication disabled."
+description: "Private Telegram diagnostics and opt-in ChatGPT sign-in for isolated Hermes hosts."
 author: "Organizy contributors"

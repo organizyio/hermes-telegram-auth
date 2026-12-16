@@ -31,7 +31,7 @@ remain open for trusted host binding and real provider write control.
 
 ## Phase 4 — Provider Integration
 
-- [ ] T014 [US2] Implement the qualified ChatGPT bridge in `chatgpt_auth.py` with success/error/cancel/expiry tests.
+- [x] T014 [US2] Implemented the first-registration ChatGPT bridge in `chatgpt_auth.py` with success, error, cancellation and expiry checks. See T036–T037 for the supported scope.
 - [ ] T015 [US2] Implement the Claude bridge in `claude_auth.py` only after T009/T010; test existing-login false success, concurrent login, callback completion, isolation, and cancellation fencing.
 - [ ] T016 [US2] Verify replies/logs/exceptions never contain secrets (FR-009; SC-004).
 
@@ -75,3 +75,8 @@ only implemented user story. Provider actions depend on host qualification.
 - [x] T033 Investigate [provider-owned ChatGPT sign-in](research.md#provider-owned-chatgpt-sign-in) and [test native grant persistence, rotation, removal and profile inheritance](../../docs/verification.md#provider-owned-storage-on-hermes-v104) offline. Live sign-in remains unverified.
 - [x] T034 Exercise first registration, PKCE exchange, OIDC checks, native credential selection, streaming inference and revocation with a [local simulator](../../docs/verification.md#provider-owned-callback-and-exchange).
 - [x] T035 Verified [live desktop registration and inference](../../docs/verification.md#live-result-on-2026-12-16) in a disposable Hermes home. The successful session was revoked. Telegram acceptance remains open.
+
+## Telegram integration
+
+- [x] T036 Integrate owner-only commands, native inline choices, cancellable first registration and a scoped Hermes inference check. Verify synthetic Telegram callbacks with a live SSH browser handoff.
+- [x] T037 Verified [live Telegram delivery](../../docs/verification.md#live-telegram-result-on-2026-12-16), browser approval over SSH, Hermes inference and session revocation on a dedicated test bot.

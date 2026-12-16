@@ -41,13 +41,13 @@ class PluginTests(unittest.TestCase):
             with self.subTest(args=args):
                 response = self.handler(args)
                 self.assertIn("Usage: /subauth", response)
-                self.assertIn("not implemented", response)
+                self.assertIn("unavailable", response)
 
     def test_status_does_not_claim_authentication(self):
         for args in ("status", "  STATUS  "):
             with self.subTest(args=args):
                 response = self.handler(args)
-                self.assertIn("not implemented", response)
+                self.assertIn("unavailable", response)
                 self.assertIn("No credentials were read or changed", response)
 
     def test_unavailable_operations_never_echo_sensitive_input(self):
@@ -94,7 +94,7 @@ class PluginTests(unittest.TestCase):
             self.assertEqual(reply, self.handler("help"))
         self.assertEqual(self.ctx.ask_choice.call_count, 4)
 
-    def test_all_remote_operations_remain_disabled(self):
+    def test_unconfigured_operations_remain_disabled(self):
         for provider in ("chatgpt", "claude"):
             for verb in ("login", "cancel", "refresh", "logout", "accounts"):
                 self.assertIn("unavailable", self.handler(f"{verb} {provider}"))

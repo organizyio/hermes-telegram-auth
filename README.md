@@ -3,15 +3,11 @@
 Community-maintained Hermes command plugin for subscription authentication from
 Telegram. Maintained by Organizy; not an official Nous Research plugin.
 
-**Development preview.** Use the private Telegram menu to check which
-subscription operations are available. The plugin cannot authenticate, inspect
-an account, disconnect it or refresh models yet. It never opens a credential
-store. **The first release is blocked.**
-
-The [provider-owned sign-in investigation](specs/001-telegram-subscription-auth/research.md#provider-owned-chatgpt-sign-in)
-now includes a [standalone callback and exchange probe](docs/verification.md#provider-owned-callback-and-exchange).
-[Live desktop verification](docs/verification.md#live-result-on-2026-12-16) passed for Hermes credential selection and direct streaming inference.
-Telegram sign-in remains disabled.
+**Development preview.** A single Telegram owner can start ChatGPT sign-in,
+check status, cancel and test inference through Hermes. These actions require
+an explicitly configured, isolated default home. Other installations get
+diagnostics only. The first release remains blocked on lifecycle and isolation
+checks. See [verification](docs/verification.md#telegram-and-hermes-inference).
 
 ## Try the development branch
 
@@ -27,28 +23,63 @@ mkdir -p "$HERMES_HOME/plugins" && mkdir "$target" &&
   hermes plugins enable hermes-telegram-auth
 ```
 
-Restart the test gateway. In a private chat with its Telegram bot, try
-`/subauth` or `/subauth menu`. Hermes presents ChatGPT, Claude and Help choices.
-The host controls how they render and may include an Other option. Never
-enter tokens, passwords, authorization codes or callback URLs in chat.
+## Enable owner sign-in
+
+Use a dedicated test bot and one gateway process in a fresh default Hermes
+home. The plugin checks the clean [tested Hermes revision](https://github.com/NousResearch/hermes-agent/commit/3158e0779add50282a6fa69e16e4eb2a26a9a623)
+and rejects named profiles. Configure Telegram normally. Set the gateway's
+`TELEGRAM_ALLOWED_USERS` to the one numeric owner ID. Supply these variables
+in the gateway process environment before starting it.
+
+| Variable | Value |
+| --- | --- |
+| `SUBAUTH_OWNER_ID` | Same numeric Telegram user ID |
+| `SUBAUTH_HOME` | Absolute canonical path of the isolated default Hermes home |
+| `SUBAUTH_HOST_ID` | Stable UUID unique to this host. Generate once with `python3 -c 'import uuid; print(uuid.uuid4())'` |
+| `SUBAUTH_SSH_PORT` | Optional unused port on both machines, for example `41465`. Omit for a gateway with a local browser. |
+
+In the owner's private bot chat, send `/subauth` or `/subauth menu`.
+Hermes renders numbered inline buttons and also accepts typed choices.
 
 | Command | Result |
 | --- | --- |
-| `/subauth help` | Text usage, also shown if the picker is unavailable |
-| `/subauth status` | Plugin readiness only |
-| `/subauth status chatgpt` | ChatGPT support and host sign-in guidance |
-| `/subauth status claude` | Claude support and host sign-in guidance |
+| `/subauth login chatgpt` | Start one 15-minute browser approval |
+| `/subauth status` or `/subauth status chatgpt` | Check pending login or local grant availability |
+| `/subauth cancel chatgpt` | Cancel a pending attempt before the credential save |
+| `/subauth verify chatgpt` | Send one short test request through Hermes. Uses ChatGPT plan quota. |
+| `/subauth help` | Show usage |
 
-Buttons and commands display static guidance. Neither a button tap nor a
-typed choice authorizes any account operation. The plugin uses the native
-Hermes chooser inside the command handler, preserving gateway command policy.
+With a desktop gateway, approve in its browser. For a headless gateway with
+`SUBAUTH_SSH_PORT` set, run the following on your computer once login starts.
+Use your trusted SSH alias for the same gateway OS account, its absolute
+Hermes home and the configured port. Both processes must share the gateway
+loopback interface. SSH must permit local forwarding. Python 3 is required
+on both ends.
+
+```sh
+python3 scripts/open-gateway-login.py my-gateway /home/me/.hermes 41465
+```
+
+Keep the helper running through browser approval. It reads a one-time
+request over SSH from a private Unix socket and forwards the loopback
+callback. No public listener or credential relay is needed. Never send
+codes, authorization URLs or tokens through Telegram. A phone browser alone
+cannot complete this flow.
+
+Check status, then run verification. Discovery uses the first visible model
+for this check only. Your configured model and bundled Codex provider stay
+unchanged. The plugin stores one registration in the native
+`subauth-chatgpt-plan` pool. This preview does not switch normal agent
+conversations, refresh expired grants, replace accounts or implement logout.
+For cleanup, disconnect the test registration in ChatGPT settings and retire
+the disposable home.
 
 ## Compatibility and release requirements
 
 | Target | Current evidence |
 | --- | --- |
-| Hermes v1.0.4 | Real plugin discovery and dispatch with simulated Telegram input |
-| ChatGPT | The tested [provider override](docs/verification.md#provider-extension-on-hermes-v104) receives no native login grant. Both CLI and [dashboard](docs/verification.md#dashboard-oauth-on-hermes-v104) save independently of plugin authorization. |
+| Hermes v1.0.4 | [Live owner DM and inline buttons](docs/verification.md#live-telegram-result-on-2026-12-16) with the isolated adapter harness |
+| ChatGPT | Provider-owned sign-in, native credential storage and scoped Hermes inference. See [the tested path](docs/verification.md#telegram-and-hermes-inference). |
 | Claude | Remote completion and isolated CLI sign-in remain unverified. |
 | Multiple accounts | Sequential CLI removal tested offline. Concurrent changes, strict selection and fallback remain unverified. |
 

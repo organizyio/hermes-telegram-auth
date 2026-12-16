@@ -25,13 +25,14 @@ def browser(url):
     print("Waiting for ChatGPT approval in the system browser.", flush=True)
 
 
-def run(source, live):
+def run(source, live, telegram):
     import httpx
     import providers
     from agent.credential_pool import load_pool
 
+    sys.path.insert(0, str(HERE.parent))
     sys.path.insert(0, str(HERE / "plan_oauth"))
-    from provider import NAME, Plan, check, register
+    from chatgpt_auth import NAME, Plan, check, register
 
     check(
         Path(providers.__file__).resolve().is_relative_to(source), "Unexpected Hermes"
@@ -57,9 +58,27 @@ def run(source, live):
         if not live:
             from simulator import simulate
 
-            simulate(client, host.read_text(), active)
+            simulate(client, host.read_text(), active, telegram)
             return
         plan = Plan(client, host.read_text())
+        if telegram:
+            import asyncio
+
+            from telegram_probe import run as run_telegram
+
+            try:
+                asyncio.run(
+                    run_telegram(
+                        plan, browser, active, sys.argv[3] == "--telegram-bot-live"
+                    )
+                )
+            finally:
+                for entry in load_pool(NAME).entries():
+                    check(
+                        plan.revoke(entry), "Temporary session revocation unconfirmed"
+                    )
+                    print("Temporary session revoked.")
+            return
         register(plan, browser, active, timeout=LIVE_TIMEOUT)
         check(providers.get_provider_profile(NAME).auth_handler("add", None), "Login")
         entries = load_pool(NAME).entries()
@@ -83,9 +102,15 @@ def run(source, live):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[2] not in ("--simulate", "--live"):
+    if len(sys.argv) != 3 or sys.argv[2] not in (
+        "--simulate",
+        "--live",
+        "--telegram-simulate",
+        "--telegram-live",
+        "--telegram-bot-live",
+    ):
         raise SystemExit(
-            "Usage: python scripts/qualify-plan.py <hermes-checkout> --simulate|--live"
+            "Usage: python scripts/qualify-plan.py <hermes-checkout> --simulate|--live|--telegram-simulate|--telegram-live|--telegram-bot-live"
         )
     source = Path(sys.argv[1]).resolve(strict=True)
     if subprocess.check_output(
@@ -99,7 +124,7 @@ def main():
         home = base / ".hermes"
         home.mkdir(mode=0o700)
         (home / "config.yaml").write_text(
-            "model:\n  provider: anthropic\n  default: fixture-model\n"
+            "plugins:\n  enabled: [hermes-telegram-auth]\nmodel:\n  provider: anthropic\n  default: fixture-model\n"
         )
         env = {
             "HOME": str(base),
@@ -107,6 +132,36 @@ def main():
             "HERMES_DISABLE_LAZY_INSTALLS": "1",
             "PATH": os.defpath,
         }
+        if sys.argv[2] in ("--telegram-live", "--telegram-bot-live") and os.getenv(
+            "SUBAUTH_SSH_PORT"
+        ):
+            env["SUBAUTH_SSH_PORT"] = str(int(os.environ["SUBAUTH_SSH_PORT"]))
+            print("SSH helper home", home, flush=True)
+        if sys.argv[2] == "--telegram-bot-live":
+            import re
+
+            from dotenv import dotenv_values
+
+            path = Path.home() / ".config/hermes-telegram-auth/test.env"
+            if (
+                not path.is_file()
+                or path.is_symlink()
+                or path.stat().st_uid != os.getuid()
+                or path.stat().st_mode & 0o077
+            ):
+                raise SystemExit(
+                    "Expected a private test.env owned by this user (chmod 600)."
+                )
+            settings = dotenv_values(path, interpolate=False)
+            owner = settings.get("TELEGRAM_ALLOWED_USERS") or ""
+            token = settings.get("TELEGRAM_BOT_TOKEN") or ""
+            if not re.fullmatch(r"[1-9][0-9]{0,15}", owner) or not re.fullmatch(
+                r"[0-9]+:[A-Za-z0-9_-]{25,}", token
+            ):
+                raise SystemExit(
+                    "Expected one Telegram owner ID and a dedicated bot token."
+                )
+            env.update(TELEGRAM_ALLOWED_USERS=owner, TELEGRAM_BOT_TOKEN=token)
         result = subprocess.run(
             [
                 sys.executable,
@@ -120,7 +175,7 @@ def main():
             check=False,
             env=env,
             cwd=base,
-            timeout=LIVE_TIMEOUT + 180 if sys.argv[2] == "--live" else 420,
+            timeout=1350 if sys.argv[2].endswith("-live") else 420,
         )
         raise SystemExit(result.returncode)
 
@@ -129,9 +184,13 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--child"]:
         os.umask(0o077)
         try:
-            run(Path(sys.argv[2]), sys.argv[3] == "--live")
+            run(
+                Path(sys.argv[2]),
+                sys.argv[3].endswith("-live"),
+                sys.argv[3].startswith("--telegram-"),
+            )
         except Exception as exc:  # noqa: BLE001 - redact OAuth exceptions at the process boundary
-            Failure = getattr(sys.modules.get("provider"), "Failure", ())
+            Failure = getattr(sys.modules.get("chatgpt_auth"), "Failure", ())
 
             print(
                 "Stopped:", str(exc) if isinstance(exc, Failure) else type(exc).__name__
