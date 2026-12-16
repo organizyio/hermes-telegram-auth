@@ -55,7 +55,7 @@ def run(source, live, telegram):
         )
 
     with httpx.Client(trust_env=False, follow_redirects=False, timeout=15) as client:
-        if not live:
+        if not live and os.getenv("SUBAUTH_MODE") != "native-cli":
             from simulator import simulate
 
             simulate(client, host.read_text(), active, telegram)
@@ -69,7 +69,11 @@ def run(source, live, telegram):
             try:
                 asyncio.run(
                     run_telegram(
-                        plan, browser, active, sys.argv[3] == "--telegram-bot-live"
+                        plan,
+                        browser,
+                        active,
+                        sys.argv[3]
+                        in ("--telegram-bot-live", "--telegram-device-live"),
                     )
                 )
             finally:
@@ -108,9 +112,11 @@ def main():
         "--telegram-simulate",
         "--telegram-live",
         "--telegram-bot-live",
+        "--telegram-device-live",
+        "--telegram-device-simulate",
     ):
         raise SystemExit(
-            "Usage: python scripts/qualify-plan.py <hermes-checkout> --simulate|--live|--telegram-simulate|--telegram-live|--telegram-bot-live"
+            "Usage: python scripts/qualify-plan.py <hermes-checkout> --simulate|--live|--telegram-simulate|--telegram-live|--telegram-bot-live|--telegram-device-live|--telegram-device-simulate"
         )
     source = Path(sys.argv[1]).resolve(strict=True)
     if subprocess.check_output(
@@ -137,7 +143,9 @@ def main():
         ):
             env["SUBAUTH_SSH_PORT"] = str(int(os.environ["SUBAUTH_SSH_PORT"]))
             print("SSH helper home", home, flush=True)
-        if sys.argv[2] == "--telegram-bot-live":
+        if sys.argv[2].startswith("--telegram-device-"):
+            env["SUBAUTH_MODE"] = "native-cli"
+        if sys.argv[2] in ("--telegram-bot-live", "--telegram-device-live"):
             import re
 
             from dotenv import dotenv_values

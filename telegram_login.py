@@ -5,6 +5,7 @@ import time
 import uuid
 from contextlib import nullcontext
 from contextvars import copy_context
+from queue import Empty, Queue
 from threading import Lock, Thread
 
 from .auth_sessions import Sessions
@@ -45,7 +46,10 @@ def binding(source):
         or home.parent.name == "profiles"
     ):
         return None
+    mode = os.getenv("SUBAUTH_MODE", "browser")
     port = int(os.getenv("SUBAUTH_SSH_PORT", "0"))
+    if mode not in ("browser", "native-cli") or (mode == "native-cli" and port):
+        return None
     if port and not 1024 <= port <= 65535:
         return None
     host = uuid.UUID(os.environ["SUBAUTH_HOST_ID"]).urn
@@ -99,11 +103,18 @@ def selected(scope):
     return chosen
 
 
+class DevicePrompt:
+    def __init__(self, code, attempt):
+        self.code = code
+        self.attempt = attempt
+
+
 class TelegramLogin:
     def __init__(self):
         self.sessions = Sessions(ttl=900, limit=1)
         self.lock = Lock()
         self.pending = None
+        self.catalog = {}
         self.outcome = "ChatGPT is signed out."
 
     def dispatch(self, raw, source, platform, ask_choice):
@@ -128,31 +139,51 @@ class TelegramLogin:
             scope = binding(source)
             if not scope:
                 return None
+            native = os.getenv("SUBAUTH_MODE") == "native-cli"
+            if native:
+                from . import native_cli
             if action == "menu":
                 if not callable(ask_choice):
                     return None
                 action = ask_choice(
-                    "ChatGPT · Approve only in the gateway browser. Never send codes here.",
+                    "ChatGPT · Open OpenAI on your phone. Never send codes here."
+                    if native
+                    else "ChatGPT · Approve only in the gateway browser. Never send codes here.",
                     [{"value": k, "label": v} for k, v in MENU],
                 )
             if binding(source) != scope:
                 return FAILED
             if action in ("status", "cancel", "login"):
-                return self.control(action, source, scope)
+                return self.control(action, source, scope, native)
             if action == "verify":
                 import httpx
 
-                entry = selected(scope)
+                entry = native_cli.selected(scope) if native else selected(scope)
                 if not entry:
                     return "Sign in first with /subauth login chatgpt."
-                with httpx.Client(trust_env=False, timeout=15) as client:
-                    plan_for(client, scope).infer(entry)
+                if native:
+                    native_cli.infer(entry)
+                else:
+                    with httpx.Client(trust_env=False, timeout=15) as client:
+                        plan_for(client, scope).infer(entry)
                 return "ChatGPT inference completed through Hermes."
             return "Use /subauth login chatgpt, /subauth status, /subauth cancel chatgpt or /subauth verify chatgpt (uses quota)."
         except Exception:  # noqa: BLE001 - never relay exceptions to Telegram
             return FAILED
 
-    def control(self, action, source, scope):
+    def refresh(self, scope, entry):
+        from .native_cli import refresh
+
+        models = refresh(entry)
+        if models:
+            self.catalog = {(scope, entry.id): models}
+        return bool(models)
+
+    def control(self, action, source, scope, native=False, *, rich=False):
+        if native:
+            from . import native_cli
+
+        prompts = Queue() if native else None
         with self.lock:
             if self.pending:
                 if action == "cancel" and self.sessions.cancel(scope, self.pending):
@@ -161,7 +192,7 @@ class TelegramLogin:
                 return "ChatGPT sign-in in progress. Check /subauth status."
             if action == "cancel":
                 return "No pending ChatGPT sign-in."
-            if selected(scope):
+            if native_cli.selected(scope) if native else selected(scope):
                 if self.outcome == "ChatGPT connected. Model discovery failed.":
                     return self.outcome
                 return "ChatGPT connected. /subauth verify chatgpt tests inference and uses quota."
@@ -174,7 +205,7 @@ class TelegramLogin:
             self.pending = attempt
             worker = Thread(
                 target=copy_context().run,
-                args=(self.login, source, scope, attempt),
+                args=(self.login, source, scope, attempt, prompts),
                 daemon=True,
             )
             try:
@@ -183,11 +214,33 @@ class TelegramLogin:
                 self.sessions.cancel(scope, attempt)
                 self.pending = None
                 raise
-            if os.getenv("SUBAUTH_SSH_PORT", "0") != "0":
-                return "Approve ChatGPT via open-gateway-login.py on your computer within 15 minutes. Check /subauth status."
-            return "Approve ChatGPT in the gateway browser within 15 minutes. Check /subauth status or /subauth cancel chatgpt."
+        if prompts is not None:
+            from .native_cli import URL
 
-    def login(self, source, scope, attempt):
+            try:
+                code = prompts.get(timeout=35)
+            except Empty:
+                self.sessions.cancel(scope, attempt)
+                return FAILED
+            if (
+                not code
+                or binding(source) != scope
+                or not self.sessions.active(scope, attempt)
+            ):
+                self.sessions.cancel(scope, attempt)
+                return FAILED
+            if rich:
+                return DevicePrompt(code, attempt)
+            return (
+                "Open on your phone and enter this one-time code only at OpenAI. "
+                "Never share it. Delete this message after approval.\n"
+                f"{URL}\n{code}\nThen check /subauth status."
+            )
+        if os.getenv("SUBAUTH_SSH_PORT", "0") != "0":
+            return "Approve ChatGPT via open-gateway-login.py on your computer within 15 minutes. Check /subauth status."
+        return "Approve ChatGPT in the gateway browser within 15 minutes. Check /subauth status or /subauth cancel chatgpt."
+
+    def login(self, source, scope, attempt, prompts=None):
         result = FAILED
         try:
             import httpx
@@ -196,6 +249,26 @@ class TelegramLogin:
 
             def active():
                 return self.sessions.active(scope, attempt) and binding(source) == scope
+
+            if prompts is not None:
+                from . import native_cli
+
+                def resolve():
+                    if os.getenv("SUBAUTH_MODE") == "native-cli":
+                        return binding(source)
+                    return None
+
+                entry = native_cli.authorize(active, prompts.put)
+                if self.sessions.commit(
+                    attempt, resolve, lambda: native_cli.save(scope, entry)
+                ):
+                    result = "ChatGPT grant saved."
+                    result = (
+                        "ChatGPT connected."
+                        if self.refresh(scope, native_cli.selected(scope))
+                        else "ChatGPT connected. Model discovery failed."
+                    )
+                return
 
             with httpx.Client(trust_env=False, timeout=15) as client:
                 plan = plan_for(client, scope)
@@ -224,6 +297,8 @@ class TelegramLogin:
             if result == "ChatGPT grant saved.":
                 result = "ChatGPT connected. Model discovery failed."
         finally:
+            if prompts is not None:
+                prompts.put(None)
             with self.lock:
                 self.sessions.cancel(scope, attempt)
                 if self.outcome != "ChatGPT sign-in cancelled.":

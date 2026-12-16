@@ -9,6 +9,8 @@ an explicitly configured, isolated default home. Other installations get
 diagnostics only. The first release remains blocked on lifecycle and isolation
 checks. See [verification](docs/verification.md#telegram-and-hermes-inference).
 
+Explore the [Telegram UX flows](docs/ux/README.md) and [design guide](DESIGN.md).
+
 ## Try the development branch
 
 Use a disposable Hermes installation for this preview. The tested host is
@@ -36,18 +38,53 @@ in the gateway process environment before starting it.
 | `SUBAUTH_OWNER_ID` | Same numeric Telegram user ID |
 | `SUBAUTH_HOME` | Absolute canonical path of the isolated default Hermes home |
 | `SUBAUTH_HOST_ID` | Stable UUID unique to this host. Generate once with `python3 -c 'import uuid; print(uuid.uuid4())'` |
+| `SUBAUTH_MODE` | `native-cli` for phone approval or `browser` (default) for the existing browser flow. |
 | `SUBAUTH_SSH_PORT` | Optional unused port on both machines, for example `41465`. Omit for a gateway with a local browser. |
 
 In the owner's private bot chat, send `/subauth` or `/subauth menu`.
-Hermes renders numbered inline buttons and also accepts typed choices.
+Phone mode uses Telegram Rich Messages with labeled buttons. Browser mode
+retains the Hermes numbered picker. Claude is shown as coming soon.
 
 | Command | Result |
 | --- | --- |
-| `/subauth login chatgpt` | Start one 15-minute browser approval |
+| `/subauth login chatgpt` | Start one approval lasting up to 15 minutes |
 | `/subauth status` or `/subauth status chatgpt` | Check pending login or local grant availability |
 | `/subauth cancel chatgpt` | Cancel a pending attempt before the credential save |
 | `/subauth verify chatgpt` | Send one short test request through Hermes. Uses ChatGPT plan quota. |
+| `/subauth refresh` or `/subauth refresh chatgpt` | Request a fresh account catalog in phone mode |
+| `/subauth cancel` | Cancel phone approval |
 | `/subauth help` | Show usage |
+
+### Phone approval
+
+Set `SUBAUTH_MODE=native-cli`, leave `SUBAUTH_SSH_PORT` unset and start
+with an empty `openai-codex` pool. Use a dedicated OS account with no
+other Codex credentials or custom endpoints. Use only a private owner DM.
+Telegram may retain the short-lived user code in messages and notifications.
+
+1. Send `/subauth`, choose **ChatGPT Plus / Pro**, then **Sign in with ChatGPT**.
+2. Tap **Copy code**, then **Open OpenAI**. Paste only on
+   [OpenAI device authorization](https://auth.openai.com/codex/device).
+   Approve only a login you started. Never send a code back to the bot.
+3. Return to Telegram. The bot removes the prompt and Cancel keyboard,
+   then shows connection status and requests the model catalog automatically.
+   Use **Cancel sign-in** on the reply keyboard to stop a pending attempt.
+4. Use **View models** or **Refresh models**. **Test connection** sends one
+   short inference request and consumes plan quota.
+
+Use a Telegram client that supports rich message buttons. Device authorization
+must be enabled for your account and workspace. The phone clipboard may retain
+the code after the message is deleted. A failed live discovery keeps the last
+verified list for this account during this gateway session. Use Hermes
+`/model` to change your selected model.
+
+Hermes runs its own CLI in a temporary home. Only the completed credential
+for this attempt can enter the gateway's native `openai-codex` pool.
+This enables use by that Hermes home. Keep it isolated. The configured model
+is preserved. Retiring the home removes local credentials without revoking
+access at OpenAI. No SSH, Mini App or public callback is needed.
+
+### Browser approval
 
 With a desktop gateway, approve in its browser. For a headless gateway with
 `SUBAUTH_SSH_PORT` set, run the following on your computer once login starts.

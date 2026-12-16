@@ -14,3 +14,7 @@ out of Git. Use verbose logs when helpful; never log sensitive payloads.
 
 Spec Kit owns feature intent and planning artifacts. AOK integrations are optional;
 swarmd integrations are optional. Neither integration is shipped by this template.
+
+For user-facing changes, update the affected [UX flows](docs/ux/README.md),
+feature requirements, [UX checklist](specs/001-telegram-subscription-auth/checklists/ux.md)
+and verification evidence together. Use synthetic data in screen previews.

@@ -80,3 +80,8 @@ only implemented user story. Provider actions depend on host qualification.
 
 - [x] T036 Integrate owner-only commands, native inline choices, cancellable first registration and a scoped Hermes inference check. Verify synthetic Telegram callbacks with a live SSH browser handoff.
 - [x] T037 Verified [live Telegram delivery](../../docs/verification.md#live-telegram-result-on-2026-12-16), browser approval over SSH, Hermes inference and session revocation on a dedicated test bot.
+- [x] T038 Exercise native device login, cancellation, owner changes, pool selection and scoped inference routing with synthetic Telegram callbacks.
+- [x] T039 Confirmed [phone approval and inference](../../docs/verification.md#live-device-result-on-2026-12-16) through the dedicated bot in one run without SSH.
+- [x] T040 Add structured rich screens, labeled actions, clipboard and reply keyboard controls, automatic completion and manual refresh. Test replay rejection and fallback catalogs.
+- [x] T041 Verified [rich phone sign-in](../../docs/verification.md#live-rich-message-result-on-2026-12-16), cancellation, catalog refresh and inference on the dedicated bot. Clipboard behavior requires operator observation.
+- [x] T042 Map the [implemented journeys](../../docs/ux/README.md) to UX-001 through UX-010 and record [client verification gaps](checklists/ux.md).

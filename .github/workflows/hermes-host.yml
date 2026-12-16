@@ -59,3 +59,6 @@ jobs:
       - name: Exercise owner commands and Telegram inline callbacks through Hermes
         if: github.event_name == 'pull_request'
         run: .tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --telegram-simulate
+      - name: Exercise Hermes CLI device login and Telegram buttons with synthetic grants
+        if: github.event_name == 'pull_request'
+        run: .tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --telegram-device-simulate

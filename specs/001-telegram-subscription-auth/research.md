@@ -410,3 +410,22 @@ keeps the issued grant on the gateway. SSH forwards only the loopback browser
 callback. This is an experimental integration, distinct from the [OpenAI VM
 transfer procedure](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms).
 Older gateways without the tested command context and picker remain disabled.
+
+## Native device authorization
+
+The [pinned Hermes CLI](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/hermes_cli/auth_commands.py)
+can activate the first provider on add. A disposable native home contains
+that side effect and any late credential writes. The gateway uses its own
+native credential pool after reauthorization. The CLI owns polling and
+exchange. Unlike the browser registration path this targets the bundled
+Codex provider. A device user code is visible to Telegram and the owner's
+linked clients. This limits the preview to an explicitly opted-in private bot.
+
+## Telegram presentation
+
+[Rich message buttons](https://core.telegram.org/bots/api#richmessagebutton)
+can copy text or open a URL within the content. This leaves the separate
+reply markup available for a temporary Cancel keyboard. The pinned Hermes
+Telegram adapter uses the Python Telegram Bot raw API request interface
+for rich sends and edits. A normal plugin choice prompt uses Hermes'
+numbered clarification UI and cannot render these controls.

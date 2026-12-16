@@ -318,3 +318,75 @@ The validated callback completed and the helper exited successfully.
 No production bot, deployment or shared gateway was modified. This test
 used the command-only adapter harness. Full agent conversations and
 multi-profile deployment remain unverified.
+
+## Native device login preview
+
+Run the following in the pinned test installation. The synthetic probe
+uses the real Hermes CLI entry point with offline HTTP fixtures, simulated
+Telegram delivery and a stub at the inference stream boundary. It checks
+prompt validation, duplicate prevention, cancellation, owner loss,
+native credential selection, routing and unchanged model configuration.
+
+```sh
+.tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --telegram-device-simulate
+```
+
+For the live test use the dedicated bot file described above and replace
+`--telegram-device-simulate` with `--telegram-device-live`. Follow the
+[phone flow](../README.md#phone-approval). Confirm the same sequence on the phone and in the gateway trace.
+Require a completed stream, nonempty
+output, unchanged configuration and the runner's PASS line. Confirm the
+phone client separately with the operator. The runner deletes the
+temporary home on exit. This is local cleanup only.
+
+### Live device result on 2026-12-16
+
+Passed on Hermes v1.0.4 and Python 3.14 using the isolated command-only
+Telegram adapter. The first attempt lacked matching gateway evidence and
+was excluded. On the fresh run the operator confirmed the test label and
+signed-out status on the phone. The gateway prepared the native device
+prompt, then selected the new owner-bound account. The operator reported
+the matching connected status. Verification through Hermes produced
+nonempty text and a completed Responses stream with the original model
+configuration unchanged. The runner reported PASS and exited successfully.
+
+The test used no SSH, desktop callback, public listener or Mini App.
+Telegram does not attest client hardware. Phone use relies on the operator.
+The disposable home was cleaned up locally. Server-side revocation,
+production deployment and multi-account behavior were outside this test.
+
+### Rich dashboard acceptance
+
+The device simulator exercises structured sends and edits, scoped button
+callbacks, clipboard and URL payloads, temporary keyboard cleanup, automatic
+discovery, manual refresh, fallback retention and inference dispatch.
+It cannot check the phone clipboard or keyboard layout.
+
+On a dedicated bot, cancel the first prompt using the reply keyboard.
+Confirm it disappears. Start again and use Copy code and Open OpenAI.
+Approve on the phone. Look for automatic completion, refresh the list,
+open View models, return and run Test connection. Open Subscriptions
+and press Close after the checks. The live runner waits for the model
+list, a live refresh and inference before Close ends the test and removes
+the temporary home. It times out after 20 minutes.
+Do not capture a screenshot containing a code.
+
+### Live rich message result on 2026-12-16
+
+The dedicated owner bot sent Telegram rich blocks with embedded actions
+and a separate Cancel reply keyboard. The gateway recorded keyboard
+cancellation, a new prompt, automatic live discovery after phone approval,
+manual refresh, model listing and completed inference through Hermes.
+One device-page attempt showed an OpenAI error before approval reached the
+gateway. Cancelling and using a fresh code succeeded. No SSH was used.
+
+The original test runner stopped after inference and left visible buttons
+offline. The revised test keeps the bot connected through navigation.
+Telegram can reject an in-place edit. The live run exercised the replacement
+message path and subsequent button callbacks. Clipboard contents stay on
+the client and are never inspected by the test runner.
+
+The revised runner ended with a timeout after the successful interactions.
+No final Close event was recorded. The navigation probe covers Back,
+Subscriptions and Close in simulation. Client-level clipboard and keyboard
+behavior still needs explicit visual confirmation.

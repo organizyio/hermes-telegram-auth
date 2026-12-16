@@ -1,7 +1,7 @@
 # Feature Specification: Telegram Subscription Authentication
 
 **Feature**: `001-telegram-subscription-auth` | **Created**: 2026-12-16
-**Status**: Draft for provider integration; diagnostic slice implemented
+**Status**: Single-owner ChatGPT preview. Claude and broader account management remain planned.
 **Input**: Build a standalone Hermes general plugin that exposes Telegram commands
 for existing ChatGPT/Claude subscription providers and model refresh.
 
@@ -21,7 +21,7 @@ exposing credentials or invoking provider code.
 3. Given unknown or sensitive-looking input, the response contains no echoed input
    and no authentication action occurs.
 
-### User Story 2 — Authenticate a subscription provider (Priority: P2, planned)
+### User Story 2 — Authenticate a subscription provider (Priority: P2, ChatGPT preview)
 
 An authorized owner in a private Telegram chat initiates a supported ChatGPT or
 Claude authentication flow through existing Hermes provider APIs.
@@ -41,7 +41,7 @@ and prove caller binding, cancellation, expiry, and credential isolation.
 6. Claude initiation stays unavailable until a supported non-Telegram callback
    transport completes on the exact candidate host/provider/CLI revisions.
 
-### User Story 3 — Refresh available models (Priority: P3, planned)
+### User Story 3 — Refresh available models (Priority: P3, ChatGPT preview)
 
 After successful authentication, the plugin refreshes the provider's model list
 automatically. The owner can also retry from Telegram.
@@ -131,3 +131,37 @@ supported flows, and trusted identity delivery are research gates, recorded in
 Use existing profiles only. Exclude onboarding, provisioning, permissions
 management, separate workers or services, billing, new providers and Mini Apps.
 No private API adapters, host forks or second credential store.
+
+## Phone approval preview
+
+In an isolated single-owner default home, allow the owner to initiate
+native ChatGPT device login, check status, cancel and request one inference
+via commands or inline choices. The sole outbound challenge is the native
+user verification code and a fixed OpenAI URL in the private owner DM.
+No inbound codes, callback links, token material or shell input are accepted.
+
+## Rich Telegram controls
+
+Use structured Telegram rich blocks in native CLI mode. The owner opens
+ChatGPT with a labeled button. Claude remains visibly unavailable. Copy
+the device code locally with a native clipboard button. Show Cancel on the
+reply keyboard only while the attempt is pending. Remove the challenge and
+keyboard after completion, expiry or cancellation. Support manual catalog
+refresh and a quota-labeled connection test without changing models.
+
+## Telegram UX requirements
+
+Use the [interaction contract](contracts/telegram-ui.md) and [acceptance checklist](checklists/ux.md).
+
+| ID | Journey | Expected behavior |
+| --- | --- | --- |
+| UX-001 | [Subscriptions](../../docs/ux/flows/subscriptions.md) | Open the private dashboard and dismiss it without signing out. |
+| UX-002 | [Provider selection](../../docs/ux/flows/claude-login.md) | Offer ChatGPT and keep Claude visibly disabled. |
+| UX-003 | [Device approval](../../docs/ux/flows/chatgpt-login.md) | Complete phone approval through the native CLI without SSH. |
+| UX-004 | [Clipboard](../../docs/ux/flows/device-authorization.md) | Copy only the public challenge locally and open the fixed OpenAI URL. |
+| UX-005 | [Cancellation](../../docs/ux/flows/device-authorization.md) | Cancel via the keyboard or command and prevent late commits. |
+| UX-006 | [Completion](../../docs/ux/flows/chatgpt-login.md) | Automatically return to the account and attempt prompt and keyboard cleanup. |
+| UX-007 | [Model discovery](../../docs/ux/flows/model-refresh.md) | Refresh without changing selection and distinguish fallback results. |
+| UX-008 | [Inference](../../docs/ux/flows/connection-test.md) | Disclose quota and require completed nonempty output. |
+| UX-009 | [Recovery](../../docs/ux/states/errors.md) | Reject stale actions and allow a fresh dashboard. |
+| UX-010 | [Account lifecycle](../../docs/ux/flows/account-management.md) | Keep switching and logout unavailable until separately qualified. |

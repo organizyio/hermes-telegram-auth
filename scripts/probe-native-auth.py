@@ -28,7 +28,7 @@ import httpx
 from unittest.mock import patch
 from hermes_cli.main import main
 
-label = sys.argv.pop(1)
+label = "device" if sys.argv[1] == "auth" else sys.argv.pop(1)
 sys.argv[0] = "hermes"
 
 def reply(client, request, **kwargs):
@@ -36,8 +36,11 @@ def reply(client, request, **kwargs):
         raise RuntimeError("Unexpected HTTP request")
     match request.url.path:
         case "/api/accounts/deviceauth/usercode":
-            body = dict(user_code="synthetic", device_auth_id="probe", interval=3)
+            body = dict(user_code="ABCD-1234", device_auth_id="probe", interval=3)
         case "/api/accounts/deviceauth/token":
+            if label == "device":
+                import time
+                time.sleep(2)
             if label == "cancel":
                 Path("interrupted").touch()
                 raise KeyboardInterrupt()
