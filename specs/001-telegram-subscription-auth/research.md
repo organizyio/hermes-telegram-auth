@@ -320,3 +320,13 @@ inside its own session lock without a plugin authorization callback. Neither
 supplies a verified way to recheck the Telegram binding at the point of saving.
 Do not automate terminal prompts, reuse dashboard credentials, call private
 helpers or write the host store. Repeat the probes on future stable releases.
+
+## Dashboard as a candidate for ChatGPT device login
+
+T031 tested the [dashboard OAuth routes](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/hermes_cli/web_routers/oauth.py#L250-L294)
+on the pinned host. The dashboard checks cancellation under its save lock,
+but the worker has no Telegram owner reauthorization step. A client can stop
+observing an attempt while the worker still commits it. The device flow is
+therefore unsuitable for the native-only plugin under the current contract.
+See [results and reproduction](../../docs/verification.md#dashboard-oauth-on-hermes-v104).
+T008, T010, T014, T025 and live acceptance remain open.

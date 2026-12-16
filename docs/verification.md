@@ -81,3 +81,45 @@ Run the command from the disposable Hermes checkout with an isolated test
 home. The suites exercise mocked Telegram rendering, sender, chat and message
 checks, text fallback and timeout. They do not prove live delivery or replay
 rejection for a sensitive action.
+
+## Dashboard OAuth on Hermes v1.0.4
+
+**Decision — keep remote login disabled.** The dashboard can run the device
+flow, but it controls the credential write. No supported grant restricted to
+this plugin, Telegram owner and profile was found. Hermes documents that the
+[deployment token](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/apps/docs/content/en/user-guide/features/webapp-auth.md#deployment-session-token)
+grants full access and carries no individual user identity. Never supply a
+dashboard token to the plugin.
+
+After the pinned setup above, run the following command from the plugin root.
+
+```sh
+.tmp/hermes/.venv/bin/python scripts/probe-dashboard-oauth.py .tmp/hermes
+```
+
+The probe uses the real dashboard application in memory, a fresh random
+test session token, two disposable named profiles and synthetic OpenAI HTTP
+responses. It uses no listening port, existing dashboard or live account.
+The child drops inherited settings and blocks outbound connections and child
+processes. CI checks these observations on the reviewed pin. Passing means
+the host behavior was reproduced, including the blockers.
+
+| Case | Observed result |
+| --- | --- |
+| Start without dashboard authorization | Refused |
+| Start in A, poll or cancel from B | Pending in A. Both operations rejected from B. |
+| Cancel in A while the exchange response is held | Worker exited without saving a grant |
+| Close the initiating client and let the worker finish | Grant saved in A without another client decision. Only A reported a login. |
+| Cancel after approval | Dashboard acknowledged cancellation. The grant remained stored. |
+| Model selection | Explicit model configuration file unchanged. The separate, previously unset active provider marker became openai-codex. |
+| Sign out | Codex rejected the per-account endpoint. Provider disconnect cleared the grant and marker. |
+
+Client closure models loss of the caller. It does not simulate a complete
+gateway restart. These tests do not verify actual OpenAI approval, model
+inference, credential precedence in an existing account pool or Telegram
+delivery. A cancellation acknowledgment alone cannot establish that the user
+is signed out. Never relay the raw dashboard catalog, errors or session data.
+
+Revisit when Hermes offers delegated access, a final authorization check
+bound to the attempt before it saves, and account-specific disconnect that
+preserves selection. Repeat the [live checks](release-acceptance.md) before release.

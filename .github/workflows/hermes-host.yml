@@ -44,3 +44,6 @@ jobs:
       - name: Check pinned CLI account effects with synthetic grants
         if: github.event_name == 'pull_request'
         run: .tmp/hermes/.venv/bin/python scripts/probe-native-auth.py
+      - name: Check dashboard OAuth isolation and cancellation with synthetic grants
+        if: github.event_name == 'pull_request'
+        run: .tmp/hermes/.venv/bin/python scripts/probe-dashboard-oauth.py .tmp/hermes

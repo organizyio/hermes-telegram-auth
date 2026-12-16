@@ -64,3 +64,7 @@ only implemented user story. Provider actions depend on host qualification.
 - [ ] T028 [US4] Prove strict account selection and opt-in fallback through Hermes, including unavailable and excluded accounts. Expose only enforceable controls (FR-014).
 - [ ] T029 [US4] Run two accounts per profile across two isolated profiles and record v0.2.0 acceptance.
 - [ ] T030 Complete T009 and T015, repeat core and account checks for Claude, and verify independent provider behavior before v1.0.0 (SC-006).
+
+## Dashboard qualification
+
+- [x] T031 Test dashboard authorization, profile binding, cancellation during exchange, client departure, late cancellation, account status and disconnect with synthetic grants on Hermes v1.0.4. [Result](../../docs/verification.md#dashboard-oauth-on-hermes-v104) blocks plugin use.
