@@ -294,3 +294,27 @@ macOS and in a separate Linux container reached via SSH. The remote
 callback, credential selection, inference and session revocation succeeded.
 This covers the plugin's explicit verification request. Ordinary agent
 turns, automatic token refresh and multiple profiles are outside this check.
+
+### Live Telegram result on 2026-12-16
+
+The dedicated bot passed the live test at plugin commit `3237536` with
+Hermes v1.0.4 (3158e0779add50282a6fa69e16e4eb2a26a9a623). The bot and
+Hermes ran in an isolated Linux container. Telegram Desktop and the approval
+browser ran on macOS. The SSH connection forwarded the callback across the
+two network namespaces.
+
+1. A private owner DM sent `/subauth`. The Sign in inline button started
+   the 15-minute browser flow.
+2. `/subauth status` reported pending and then connected. The gateway
+   acquired the selected grant from the native Hermes pool.
+3. `/subauth menu` and the Test inference inline button triggered a real
+   plan request. The bot delivered “ChatGPT inference completed through
+   Hermes.” The adapter required nonempty output and a completed stream.
+4. The probe confirmed model configuration preservation, test session
+   revocation, polling shutdown and removal of the temporary Hermes home.
+
+SSH also logged refused connections to the one-shot callback listener.
+The validated callback completed and the helper exited successfully.
+No production bot, deployment or shared gateway was modified. This test
+used the command-only adapter harness. Full agent conversations and
+multi-profile deployment remain unverified.

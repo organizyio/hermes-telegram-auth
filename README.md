@@ -78,7 +78,7 @@ the disposable home.
 
 | Target | Current evidence |
 | --- | --- |
-| Hermes v1.0.4 | Real plugin discovery and dispatch with simulated Telegram input |
+| Hermes v1.0.4 | [Live owner DM and inline buttons](docs/verification.md#live-telegram-result-on-2026-12-16) with the isolated adapter harness |
 | ChatGPT | Provider-owned sign-in, native credential storage and scoped Hermes inference. See [the tested path](docs/verification.md#telegram-and-hermes-inference). |
 | Claude | Remote completion and isolated CLI sign-in remain unverified. |
 | Multiple accounts | Sequential CLI removal tested offline. Concurrent changes, strict selection and fallback remain unverified. |

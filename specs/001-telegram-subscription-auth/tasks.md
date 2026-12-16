@@ -31,7 +31,7 @@ remain open for trusted host binding and real provider write control.
 
 ## Phase 4 — Provider Integration
 
-- [ ] T014 [US2] Implement the qualified ChatGPT bridge in `chatgpt_auth.py` with success/error/cancel/expiry tests.
+- [x] T014 [US2] Implemented the first-registration ChatGPT bridge in `chatgpt_auth.py` with success, error, cancellation and expiry checks. See T036–T037 for the supported scope.
 - [ ] T015 [US2] Implement the Claude bridge in `claude_auth.py` only after T009/T010; test existing-login false success, concurrent login, callback completion, isolation, and cancellation fencing.
 - [ ] T016 [US2] Verify replies/logs/exceptions never contain secrets (FR-009; SC-004).
 
@@ -79,4 +79,4 @@ only implemented user story. Provider actions depend on host qualification.
 ## Telegram integration
 
 - [x] T036 Integrate owner-only commands, native inline choices, cancellable first registration and a scoped Hermes inference check. Verify synthetic Telegram callbacks with a live SSH browser handoff.
-- [ ] T037 Verify delivery with a dedicated live Telegram bot, browser approval, Hermes inference and revocation.
+- [x] T037 Verified [live Telegram delivery](../../docs/verification.md#live-telegram-result-on-2026-12-16), browser approval over SSH, Hermes inference and session revocation on a dedicated test bot.
