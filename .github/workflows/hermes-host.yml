@@ -47,3 +47,6 @@ jobs:
       - name: Check dashboard OAuth isolation and cancellation with synthetic grants
         if: github.event_name == 'pull_request'
         run: .tmp/hermes/.venv/bin/python scripts/probe-dashboard-oauth.py .tmp/hermes
+      - name: Compare custom and bundled device login dispatch
+        if: github.event_name == 'pull_request'
+        run: .tmp/hermes/.venv/bin/python scripts/probe-dashboard-oauth.py .tmp/hermes --extensions

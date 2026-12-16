@@ -117,6 +117,18 @@ def main():
         check(state(bob) == before, "Provider logout affected a separate home")
         print("OBSERVED: provider logout removed both rows and cleared active provider")
 
+        # A fresh home ensures this override cannot affect the baseline above.
+        trial = Path(root).resolve() / "override"
+        target = trial / ".hermes/plugins/model-providers/subauth-test"
+        target.mkdir(parents=True)
+        fixture = Path(__file__).resolve().parents[1] / "tests/fixtures/device_provider.py"
+        (target / "__init__.py").write_bytes(fixture.read_bytes())
+        add(trial, "override")
+        events = (trial / ".hermes/device-events").read_text().splitlines()
+        check(events == ["cli.add"], "Review CLI provider callback dispatch")
+        check(len(state(trial)[1]) == 1, "Delegated CLI add did not save")
+        print("OBSERVED: CLI offered add to auth_handler, then saved without device callbacks")
+
 
 if __name__ == "__main__":
     main()

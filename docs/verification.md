@@ -123,3 +123,38 @@ is signed out. Never relay the raw dashboard catalog, errors or session data.
 Revisit when Hermes offers delegated access, a final authorization check
 bound to the attempt before it saves, and account-specific disconnect that
 preserves selection. Repeat the [live checks](release-acceptance.md) before release.
+
+## Provider extension on Hermes v1.0.4
+
+The [provider API](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/apps/docs/content/en/developer-guide/model-provider-plugin.md#how-discovery-works)
+allows a user plugin to replace the registered profile. That does not transfer
+control of the built-in ChatGPT login. The extension supplies the implementation
+of its own callbacks. It receives no ChatGPT grant from either tested path.
+
+After the pinned setup above, repeat the checks from the repository root.
+
+```sh
+.tmp/hermes/.venv/bin/python scripts/qualify-hermes.py --host-source .tmp/hermes
+.tmp/hermes/.venv/bin/python scripts/probe-native-auth.py
+.tmp/hermes/.venv/bin/python scripts/probe-dashboard-oauth.py .tmp/hermes --extensions
+```
+
+The scripts install a synthetic provider in temporary homes only. The installed
+command plugin never registers a model provider. Do not install the fixture
+in a real profile. It records callback names instead of storing credentials.
+
+| Path | Observation |
+| --- | --- |
+| Direct calls | A fresh process resolved the override by both openai-codex and codex. The API mode, base URL and auth type matched the bundled profile. The diagnostic command stayed disabled. |
+| Guarded completion | The test harness called the synthetic hooks directly using the plugin's session checks. Only the authorized completion reached save. Cancellation, changed ownership and replay could not write. |
+| Separate provider name | The dashboard ran start, poll and save for the custom provider in the configured profile only. |
+| Same provider name | The built-in dashboard route still handled ChatGPT. None of the three custom device callbacks ran. |
+| CLI delegation | The CLI offered add to the custom auth handler. Returning false let Hermes finish the flow and store a synthetic grant without invoking those device callbacks. |
+
+The [dashboard dispatcher](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/hermes_cli/web_routers/oauth.py#L547-L588)
+selects a built-in starter first. The [CLI](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/hermes_cli/auth_commands.py#L484-L548)
+lets a custom handler take over add entirely or delegate to the built-in flow.
+Neither provides a supported pre-save handoff for the existing ChatGPT grant.
+A separate name would require its own authorization implementation and proof
+that inference uses the intended credentials. No live login, account migration
+or inference was attempted. Keep T008 and the first release blocked.
