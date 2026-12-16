@@ -16,7 +16,8 @@ any credential-bearing operation. Maintain one feature packet and task list.
 - Current dependencies/storage: standard library only; no runtime storage.
 - Tests: `unittest`; real-host plugin doctor in a disposable `HERMES_HOME`.
 - Planned host coupling: supported public command registration and host-owned
-  ChatGPT/Claude provider/auth/model APIs; exact release is a research gate.
+  ChatGPT/Claude provider/auth/model APIs; exact revisions and behavioral qualification
+  are gates in [the auth safety contract](contracts/auth-safety.md).
 - Target: Hermes CLI/gateway, with sensitive actions restricted to authorized
   private Telegram contexts until other contexts are explicitly qualified.
 - Constraints: no credentials in chat; no replacement provider stack; no profile
@@ -52,6 +53,9 @@ speculative provider implementations.
 3. Authorization: stable actor/chat/profile binding, private-chat enforcement,
    denial/error tests, and bounded flow lifecycle.
 4. Provider flow: integrate one qualified provider, then the second independently.
+   Claude requires a supported non-Telegram callback transport, mandatory credential
+   target isolation, and attempt-correlated completion; URL capture/status polling
+   alone cannot enable it.
    Retain host credential ownership; never introduce a parallel secret store.
 5. Model refresh and release: scoped host refresh, recovery tests, two-profile
    tests, real Telegram acceptance, compatibility matrix, and release evidence.
