@@ -141,7 +141,7 @@ Issuer: `https://auth.openai.com`. Tokens stay in Hermes `auth.json` / `credenti
 | Surface | Stability for this plugin |
 | --- | --- |
 | CLI: `hermes auth add\|status\|logout\|refresh openai-codex` | Supported operator path |
-| Status: `get_codex_auth_status()` | Usable for redacted `/subauth status` once auth ships |
+| Status: `get_codex_auth_status()` | Source observation only. Public support and account scope unproven |
 | Runtime: `resolve_codex_runtime_credentials(...)` | Host inference; not for chat replies |
 | Step helpers `_codex_request_device_code`, `_codex_poll_authorization_code`, `_codex_exchange_authorization_code`, `_save_codex_tokens` | **Private** (`_`-prefixed). Importable in-process from a loaded plugin but **not a documented plugin API** — may change without notice |
 
@@ -161,8 +161,8 @@ implemented or qualified plugin flow:
 4. Poll on the host until success, expiry (15 min), cancel, or error; reply with
    value-free outcomes (`signed in` / `expired` / `cancelled` / `failed`).
 5. Persist through a qualified, profile-scoped Hermes pool operation only after
-   the current attempt passes its final commit fence. Whether the inspected save
-   helpers satisfy that requirement is still open. Never write tokens into plugin
+   the current attempt passes its final commit fence. Private save helpers
+   are excluded even on a pinned release. Never write tokens into plugin
    files, logs, or Telegram messages.
 6. Status/logout/refresh should call Hermes status/refresh APIs and report redacted
    state only.
@@ -173,11 +173,11 @@ there are currently **no qualified authentication revisions**. A version floor o
 successful import does not establish compatibility. Require exact-revision adapter
 contract tests before adding a revision to the compatibility matrix. Unknown,
 modified, or unqualified revisions must be rejected before any provider call or
-credential access. Prefer a public upstream messaging-safe API when available.
+credential access. Require a public messaging-safe API or keep login unavailable.
 
 The inspected `_codex_poll_authorization_code` blocks for up to 15 minutes and has
 no cooperative cancellation argument. Cancelling an executor future cannot stop
-an already-running helper. The adapter needs a qualified bounded worker/host API
+an already-running helper. The adapter needs a qualified bounded host API
 that stops polling and fences token exchange/save when an attempt is cancelled,
 expired, replaced, or loses authorization. Never run blocking polling directly on
 the gateway event loop. Test pending cancellation, cancellation between exchange

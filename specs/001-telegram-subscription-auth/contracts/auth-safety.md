@@ -80,3 +80,18 @@ to shared storage, and unmapped token-backed rows cannot silently fall through.
   report success, including the interval between token exchange and save.
 - Polling remains bounded and does not block gateway command processing.
 - Replies, logs, exceptions, and test artifacts contain no credential material.
+
+## Native capability limits
+
+Require supported public interfaces. Source-level helper availability cannot
+authorize their use. Reject an operation if the host cannot enforce its scope
+through completion. A generic provider logout that removes unrelated rows or
+resets provider selection is ineligible. Rechecking an index before a separate
+mutation cannot prevent concurrent reordering. Require a stable, host-enforced
+target throughout the mutation.
+
+For inference, verify the account actually used, including after loss of an
+account or removal of the last pool row. A priority setting alone does not
+establish strict selection. Fallback requires explicit opt-in and a host-enforced
+set of permitted accounts within the same profile and provider. Keep account
+management actions bound to the original target even when inference fails over.

@@ -26,3 +26,20 @@ initiation is disabled until supported non-Telegram remote completion is proven;
 URL capture alone cannot enable it. A generic `logged_in` response is never a new
 attempt's success. Resolve the same isolated host-owned credential target for all
 provider operations before any credential access; ambiguity denies the request.
+
+## Interaction rules for planned operations
+
+- Use the same authorization and operation logic for slash commands and inline
+  buttons. Bind each sensitive tap as described in [the state model](../data-model.md).
+  Do not accept credential material through callbacks or free text.
+- After login, refresh the provider's model list automatically. Manual refresh
+  retries discovery. Refresh never changes the selected model or renews tokens
+  on the user's behalf. Report login and discovery results separately.
+- Before logout, warn if the selected model depends on the account. Require
+  one fresh confirmation from the same owner and DM, bound to the account.
+  Recheck ownership and cancel outstanding attempts before disconnecting.
+  Keep the configured model and provider. Describe the actual effect on the
+  host account without claiming remote revocation.
+- Account management adds listing, naming, selection, reauthentication,
+  disconnection and fallback settings. Request an explicit selection when
+  multiple targets exist. Never infer identity from a label or pool position.

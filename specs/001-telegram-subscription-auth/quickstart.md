@@ -16,4 +16,6 @@ SPECIFY_FEATURE_DIRECTORY=specs/001-telegram-subscription-auth .specify/scripts/
 ```
 
 Then use the generated `$speckit-analyze` skill to review the packet before
-implementing the unchecked tasks. Never use real subscription credentials in tests.
+implementing the unchecked tasks. Use synthetic
+credentials for automated tests. Live acceptance requires owner consent in
+the provider browser and a disposable environment. Save only redacted outcomes.

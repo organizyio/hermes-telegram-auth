@@ -43,8 +43,8 @@ and prove caller binding, cancellation, expiry, and credential isolation.
 
 ### User Story 3 — Refresh available models (Priority: P3, planned)
 
-After authentication, an authorized owner refreshes the existing provider's model
-availability without affecting another profile or inventing a new model provider.
+After successful authentication, the plugin refreshes the provider's model list
+automatically. The owner can also retry from Telegram.
 
 **Independent test**: Stub the host refresh API and assert profile/provider scope;
 then qualify against the chosen host release.
@@ -54,6 +54,23 @@ then qualify against the chosen host release.
 1. Refresh updates only the chosen provider in the active authorized profile.
 2. Timeout/failure leaves the prior usable model configuration intact.
 3. Responses and logs contain no provider secrets.
+
+### User Story 4 — Manage multiple accounts (planned after core ChatGPT)
+
+An owner can list, add, name, select, reauthenticate and disconnect individual
+accounts within a provider. Hermes owns their credentials and inference routing.
+
+**Independent test**: In each of two profiles, add two accounts. Select one,
+simulate unavailability, reorder the pool during a confirmation, and disconnect
+the last account. Check the actual identity used for inference after each change.
+
+**Acceptance scenarios**:
+
+1. A stale selection never modifies the account now occupying its former index.
+2. Without opt-in, only the selected account may serve requests. With opt-in,
+   only permitted accounts in that profile and provider may serve requests.
+3. If Hermes cannot enforce these choices, report the native behavior and disable
+   unsupported controls. Never describe a preference as an account lock.
 
 ## Requirements
 
@@ -77,6 +94,15 @@ then qualify against the chosen host release.
   non-Telegram callback transport; capturing a URL is insufficient.
 - **FR-009**: Redact sensitive data from replies, logs, exceptions, and fixtures.
 - **FR-010**: Document compatibility and actual verification before release.
+- **FR-011**: Offer slash commands and inline buttons with equivalent checks.
+  Reauthorize each callback. Reject stale, replayed or misdirected actions.
+- **FR-012**: Login, model refresh and confirmed sign-out preserve model and
+  provider selection. Warn before disconnecting the active account. Disconnect
+  only the confirmed target. Never silently switch to another subscription.
+- **FR-013**: Distinguish successful login from successful model discovery. On
+  timeout, stale data or failure, preserve the prior usable list and offer retry.
+- **FR-014**: Scope account actions and opt-in fallback to the provider and
+  effective profile. Use only existing supported public Hermes capabilities.
 
 ## Edge Cases
 
@@ -88,16 +114,20 @@ API drift; network failure; partial refresh; and secrets in user-supplied input.
 
 - **SC-001**: Diagnostic registration and non-echo tests pass without a provider.
 - **SC-002**: Every unauthorized-context scenario causes zero credential writes
-  and zero provider-auth calls in automated tests.
+  and zero credential reads or provider-auth calls in automated tests.
 - **SC-003**: Two-profile tests demonstrate no cross-profile flow or credential access.
 - **SC-004**: Supported-provider success/cancel/expiry/error paths pass on a pinned
   Hermes release, with no secrets in captured output.
 - **SC-005**: Each provider is enabled only after a qualified end-to-end flow;
   unqualified flows remain explicitly unavailable.
+- **SC-006**: The [release checklist](checklists/acceptance.md) passes for every
+  capability claimed in the release. A missing mandatory capability blocks it.
 
 ## Scope and Assumptions
 
 Only the diagnostic slice is shipped now. Provider API compatibility, exact
 supported flows, and trusted identity delivery are research gates, recorded in
 `research.md`. No existing subscription is assumed to permit an arbitrary flow.
-No billing, model-provider implementation, Mini App UI, or fleet management is included.
+Use existing profiles only. Exclude onboarding, provisioning, permissions
+management, separate workers or services, billing, new providers and Mini Apps.
+No private API adapters, host forks or second credential store.

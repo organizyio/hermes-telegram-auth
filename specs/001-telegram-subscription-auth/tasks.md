@@ -11,6 +11,9 @@
 
 ## Phase 2 — Host Qualification
 
+Run T008 and T010 for ChatGPT first. T009 and the Claude portion of T010
+gate Claude only. Repeat the common safety and release checks per provider.
+
 - [x] T007 Record the exact Hermes source-research revision and identity interfaces in `research.md`; runtime support remains unqualified.
 - [ ] T008 Qualify the ChatGPT adapter on an exact source revision, including scope, cancellation, token-save fencing, and unsupported-revision rejection (FR-006/008); source inventory alone is complete.
 - [ ] T009 Qualify an exact Claude CLI revision, supported non-Telegram remote completion, mandatory target isolation, and attempt-correlated success (FR-005/006/008); URL capture alone is insufficient.
@@ -30,14 +33,29 @@
 
 ## Phase 5 — Models and Release
 
-- [ ] T017 [US3] Implement scoped model refresh in `models_refresh.py` with timeout/failure preservation tests (FR-008).
+- [ ] T017 [US3] Implement automatic post-login and manual model refresh in `models_refresh.py` with timeout/failure preservation tests (FR-008).
 - [ ] T018 Run real private-Telegram and two-profile acceptance on pinned Hermes (SC-002 through SC-005).
 - [ ] T019 Publish compatibility, release/support policy, and redacted verification evidence; update README maturity (FR-010).
 
 Do not check off a task based on design text or scaffold checks alone. US1 is the
-only implemented user story. The remaining phases depend on host qualification.
+only implemented user story. Provider actions depend on host qualification.
 
 ## Source Research Evidence
 
 - [x] T020 Record ChatGPT source-observed device flow and private API risks; no runtime qualification or live OAuth is claimed.
 - [x] T021 Record Claude source inventory, callback limitation, and provider credential precedence; runtime qualification remains open.
+
+## Additional v0.1.0 gates
+
+- [ ] T022 Check the pinned native plugin contract on PRs and detect new stable Hermes versions daily. Require manual qualification before enabling sensitive actions.
+- [ ] T023 Implement the Telegram diagnostic menu and test button scope, expiry and replay (FR-011).
+- [ ] T024 Connect sensitive buttons and commands to identical authorized operations. Test parity, changed profiles, wrong bot and missing context.
+- [ ] T025 Qualify and implement targeted logout with confirmation, cancellation and preserved selection. Test simultaneous changes and last-account removal (FR-012).
+- [ ] T026 Verify real ChatGPT inference, live model discovery and unchanged selection across login, refresh and sign-out. Distinguish stale results from successful discovery (FR-013).
+
+## Later releases
+
+- [ ] T027 [US4] Qualify native account add, list, rename, select, reauthenticate and disconnect. Implement supported actions with stable target IDs and concurrency tests.
+- [ ] T028 [US4] Prove strict account selection and opt-in fallback through Hermes, including unavailable and excluded accounts. Expose only enforceable controls (FR-014).
+- [ ] T029 [US4] Run two accounts per profile across two isolated profiles and record v0.2.0 acceptance.
+- [ ] T030 Complete T009 and T015, repeat core and account checks for Claude, and verify independent provider behavior before v1.0.0 (SC-006).
