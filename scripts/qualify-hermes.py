@@ -59,6 +59,13 @@ async def probe(source, home):
             require(any(term in reply.lower() for term in ("unavailable", "not implemented")),
                     "Unconfigured status did not report unavailable authentication")
 
+    from providers import get_provider_profile
+    profile = get_provider_profile("openai-codex")
+    require(profile is not None, "Missing built-in ChatGPT provider profile")
+    hooks = {key: callable(getattr(profile, key, None)) for key in (
+        "start_device_login", "poll_device_login", "save_device_login",
+        "account_status", "disconnect_account",
+    )}
     require(not list(home.rglob("auth.json")), "Unexpected credential store creation")
     # Inventory only. A new public name does not establish safe provider behavior.
     names = [name for name in dir(plugins.PluginContext) if not name.startswith("_")]
@@ -68,7 +75,7 @@ async def probe(source, home):
         "public_context_candidates": [name for name in names if any(
             word in name for word in ("auth", "credential", "profile", "login", "model", "account")
         )],
-        "provider_auth": "unqualified",
+        "provider_auth": "unqualified", "codex_profile_hooks": hooks,
     }, sort_keys=True))
 
 

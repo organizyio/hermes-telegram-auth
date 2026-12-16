@@ -41,3 +41,6 @@ jobs:
           flags=()
           if [[ -n "${HERMES_TAG:-}" ]]; then flags+=(--latest-release "$HERMES_TAG"); fi
           .tmp/hermes/.venv/bin/python scripts/qualify-hermes.py --host-source .tmp/hermes "${flags[@]}"
+      - name: Check pinned CLI account effects with synthetic grants
+        if: github.event_name == 'pull_request'
+        run: .tmp/hermes/.venv/bin/python scripts/probe-native-auth.py

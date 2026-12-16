@@ -20,8 +20,8 @@ import sys
 from pathlib import Path
 
 def offline(event, args):
-    if event in ("socket.connect", "socket.getaddrinfo", "socket.sendto"):
-        raise RuntimeError("Network disabled for auth probe")
+    if event in ("socket.connect", "socket.getaddrinfo", "socket.sendto", "subprocess.Popen", "os.posix_spawn", "os.system"):
+        raise PermissionError("External I/O disabled for auth probe")
 
 sys.addaudithook(offline)
 import httpx
@@ -105,6 +105,13 @@ def main():
               "Unexpected second home contents")
         check(state(alice)[1] == rows, "Second home affected first home")
         print("PASS: two independent accounts and a separate disposable home")
+        invoke(alice, "remove", "auth", "remove", PROVIDER, "second")
+        active, remaining = state(alice)
+        check(active == PROVIDER and len(remaining) == 1 and remaining[0]["id"] == rows[0]["id"],
+              "Targeted removal did not preserve the first account and provider")
+        print("PASS: sequential removal preserved the other account and provider")
+        add(alice, "replacement")
+        check(len(state(alice)[1]) == 2, "Expected two entries before provider logout")
         invoke(alice, "logout", "logout", "--provider", PROVIDER)
         check(state(alice) == (None, []), "Provider logout behavior changed")
         check(state(bob) == before, "Provider logout affected a separate home")

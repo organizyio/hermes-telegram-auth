@@ -308,3 +308,15 @@ Identity, ChatGPT, and Claude source inventories are complete research only. No
 live OAuth or callback transport was qualified. No credential-bearing command is
 enabled. See [verification](../../docs/verification.md) and the unchecked
 [acceptance criteria](checklists/acceptance.md).
+
+## Native contract probe, 2026-12-16
+
+[Reproduction and results](../../docs/verification.md#native-compatibility-probes-on-hermes-v104)
+cover discovery, dispatch, provider hooks and offline CLI behavior. T008 and
+T010 remain open. The documented [provider extension points](https://github.com/NousResearch/hermes-agent/blob/3158e0779add50282a6fa69e16e4eb2a26a9a623/apps/docs/content/en/developer-guide/model-provider-plugin.md#L283-L287)
+exist on the base class but the bundled ChatGPT profile does not implement
+them. The CLI owns the credential write. The dashboard worker also commits
+inside its own session lock without a plugin authorization callback. Neither
+supplies a verified way to recheck the Telegram binding at the point of saving.
+Do not automate terminal prompts, reuse dashboard credentials, call private
+helpers or write the host store. Repeat the probes on future stable releases.
