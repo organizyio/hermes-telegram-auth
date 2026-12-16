@@ -61,10 +61,12 @@ worktrees can run bootstrap manually. See
 Codex Cloud environments are configured and published through the platform;
 a repository JSON file does not create one. For each repository:
 
-1. Create a personal environment, select the repository, and use the reviewed
-   branch/commit containing this setup. While the PRs are drafts, do not assume
-   the default branch already contains their files.
-2. Set the install script to:
+1. Create a personal environment, select the repository through your connected
+   GitHub/GitLab account, and pin the reviewed commit containing this setup. The
+   verified setup draft supports an exact commit pin. While the PRs are drafts,
+   do not assume the default branch already contains their files.
+2. Run the install script from the selected repository's actual mount directory
+   (the saved Cloud wrapper can `cd` there first), delegating to:
 
    ```sh
    ./scripts/bootstrap.sh --no-hooks && ./scripts/verify-environment.sh --full
