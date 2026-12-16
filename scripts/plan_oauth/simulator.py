@@ -9,10 +9,11 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
-from provider import BOOT, NAME, SCOPE, Failure, Plan, challenge, check, register
+
+from chatgpt_auth import BOOT, NAME, SCOPE, Failure, Plan, challenge, check, register
 
 
-def simulate(client, host_id, active):
+def simulate(client, host_id, active, telegram=False):
     import providers
     from agent.credential_pool import load_pool
 
@@ -96,9 +97,12 @@ def simulate(client, host_id, active):
                     and body["store"] is False
                 )
                 self.reply(
-                    b"data: [DONE]\n\n"
-                    if case == "truncated"
-                    else b'data: {"type":"response.completed","response":{"status":"completed"}}\n\n'
+                    b'data: {"type":"response.output_text.delta","delta":"OK","output_index":0,"content_index":0}\n\n'
+                    + (
+                        b"data: [DONE]\n\n"
+                        if case == "truncated"
+                        else b'data: {"type":"response.completed","response":{"status":"completed"}}\n\n'
+                    )
                 )
                 return
             fields = dict(parse_qsl(data.decode()))
@@ -166,6 +170,18 @@ def simulate(client, host_id, active):
             future = worker.submit(client.get, url, follow_redirects=True, timeout=3)
 
         future = None
+        if telegram:
+            import asyncio
+
+            from telegram_probe import run
+
+            case = "success"
+            try:
+                asyncio.run(run(plan, launch, active))
+                check(exchanges == 1, "Unexpected exchange count")
+                return
+            finally:
+                server.shutdown()
         register(plan, launch, lambda: active() and not cancelled, timeout=2)
         handler = providers.get_provider_profile(NAME).auth_handler
         try:

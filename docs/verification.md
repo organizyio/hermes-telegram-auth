@@ -253,3 +253,44 @@ accepts only the issued ID as a string or a single-element array and checks
 the authorized party when present. It attempts revocation on validation
 or save failure. The simulator verifies rejected-session cleanup, including
 additional audiences and a wrong authorized party.
+
+## Telegram and Hermes inference
+
+Use the pinned checkout and environment from the host workflow. The following
+check runs without accounts or network services outside the local machine.
+
+```sh
+.tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --telegram-simulate
+```
+
+Hermes discovers the installed plugin and dispatches commands. Its Telegram
+adapter builds the inline keyboard and processes button callbacks. The Bot API
+transport, browser and OpenAI endpoints are simulated. The check rejects
+groups, another user, duplicate starts, cancellation and a changed owner.
+It verifies persistence and selection in the real Hermes pool. The model
+list supplies the first visible model to the Hermes auxiliary Responses
+adapter. Verification requires both output and a completed terminal event.
+The test also checks that the configured model did not change.
+
+With `--telegram-live`, only Telegram delivery is simulated. To exercise
+SSH forwarding, set `SUBAUTH_SSH_PORT` on the remote probe and use the
+[local browser helper](../README.md#enable-owner-sign-in) with the temporary
+home printed by the probe. The SSH account must own that home. The test
+requires a separate loopback namespace for the local browser.
+
+With `--telegram-bot-live`, provide a dedicated, idle bot with no webhook
+and no other poller. Put `TELEGRAM_BOT_TOKEN` and `TELEGRAM_ALLOWED_USERS`
+(one numeric ID) in `~/.config/hermes-telegram-auth/test.env`, one assignment
+per line, owner-only mode 0600. Keep it outside the repository. Run the
+probe, send `/subauth` in the owner DM, tap Sign in, approve in the browser,
+check `/subauth status` and choose Test inference in a fresh menu.
+The test uses the Hermes Telegram adapter with an isolated command-only
+handler. It stops after a successful check or 20 minutes. Live modes
+attempt session revocation and discard the temporary home. The bot token
+remains operator-managed. Never use a production bot.
+
+On 2026-12-16 the synthetic Telegram path passed with live OpenAI on
+macOS and in a separate Linux container reached via SSH. The remote
+callback, credential selection, inference and session revocation succeeded.
+This covers the plugin's explicit verification request. Ordinary agent
+turns, automatic token refresh and multiple profiles are outside this check.

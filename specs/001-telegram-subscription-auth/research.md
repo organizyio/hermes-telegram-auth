@@ -399,3 +399,14 @@ and a simulated issuer. The first successful exchange uses the issued ID.
 The native pool retains the validated identity and grant. A second add is
 rejected to avoid replacing a registration. See the [test matrix and live procedure](../../docs/verification.md#provider-owned-callback-and-exchange).
 The experiment leaves returning-account validation and remote handoff open.
+
+### Telegram owner and remote browser
+
+Hermes v1.0.4 forwards SessionSource to the slash handler and binds ask_choice
+to Telegram clarify prompts. The adapter checks the tapped message and actor.
+Only the configured owner in a private chat can start an operation. The
+[qualification path](../../docs/verification.md#telegram-and-hermes-inference)
+keeps the issued grant on the gateway. SSH forwards only the loopback browser
+callback. This is an experimental integration, distinct from the [OpenAI VM
+transfer procedure](https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms).
+Older gateways without the tested command context and picker remain disabled.

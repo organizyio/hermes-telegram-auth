@@ -1,4 +1,4 @@
-"""Experimental first registration for a single disposable Hermes home."""
+"""First registration and scoped inference for an isolated Hermes home."""
 
 import base64
 import hashlib
@@ -97,7 +97,7 @@ class Plan:
                 break
         return jwt.PyJWKSet.from_dict(ok(response, "Signing keys"))
 
-    def authorize(self, launch, active, timeout=300):
+    def authorize(self, launch, active, timeout=300, port=0):
         keys = self.keys()  # Avoid authorizing when verification is unavailable.
         verifier, nonce = secrets.token_urlsafe(64), secrets.token_urlsafe(32)
         deadline = time.monotonic() + timeout
@@ -105,7 +105,7 @@ class Plan:
         def pending():
             check(time.monotonic() < deadline and active(), "Expired or cancelled")
 
-        with Listener(("127.0.0.1", 0), Callback) as server:
+        with Listener(("127.0.0.1", port), Callback) as server:
             server.state = secrets.token_urlsafe(32)
             server.host = f"127.0.0.1:{server.server_port}"
             redirect = f"http://{server.host}/auth/callback"
@@ -209,45 +209,70 @@ class Plan:
             },
         }
 
-    def infer(self, entry):
+    def model(self, entry):
         headers = {"Authorization": "Bearer " + entry.access_token}
         models = ok(self.http.get(self.api + "/models", headers=headers), "Models")[
             "models"
         ]
         model = next((m["slug"] for m in models if m.get("visibility") == "list"), None)
         check(model, "No visible model")
-        import json
+        return model
 
-        with self.http.stream(
-            "POST",
-            self.api + "/responses",
-            headers=headers,
-            json={
-                "model": model,
-                "input": [{"role": "user", "content": "Reply with OK."}],
-                "store": False,
-                "stream": True,
-            },
-        ) as response:
-            check(response.status_code == 200, f"Inference HTTP {response.status_code}")
-            for line in response.iter_lines():
-                if not line.startswith("data:"):
-                    continue
-                data = line[5:].strip()
-                if data == "[DONE]":
-                    break
-                event = json.loads(data)
-                if (
-                    event["type"] == "response.completed"
-                    and event["response"]["status"] == "completed"
-                ):
-                    return
-                check(
-                    event["type"]
-                    not in {"error", "response.failed", "response.incomplete"},
-                    "Inference failed",
-                )
-        raise Failure("Incomplete stream")
+    def infer(self, entry):
+        from agent.auxiliary_client import CodexAuxiliaryClient, resolve_provider_client
+
+        model = self.model(entry)
+        client, resolved = resolve_provider_client(
+            "custom",
+            model=model,
+            explicit_base_url=self.api,
+            explicit_api_key=entry.access_token,
+            raw_codex=True,
+            api_mode="codex_responses",
+        )
+        check(
+            client
+            and resolved == model
+            and str(client.base_url).rstrip("/") == self.api
+            and client.api_key == entry.access_token,
+            "Unexpected Hermes route",
+        )
+        # Hermes can return partial text on EOF. Require a terminal event too.
+        from types import SimpleNamespace
+
+        completed = False
+
+        def create(**kwargs):
+            nonlocal completed
+            check(
+                kwargs.get("store") is False and kwargs.get("stream") is True,
+                "Unexpected inference mode",
+            )
+            with client.with_options(max_retries=0, timeout=30).responses.create(
+                **kwargs
+            ) as stream:
+                for event in stream:
+                    if event.type == "response.completed":
+                        completed = event.response.status == "completed"
+                    check(
+                        event.type
+                        not in {"error", "response.failed", "response.incomplete"},
+                        "Inference failed",
+                    )
+                    yield event
+
+        guarded = SimpleNamespace(
+            api_key=client.api_key,
+            base_url=client.base_url,
+            responses=SimpleNamespace(create=create),
+        )
+        response = CodexAuxiliaryClient(guarded, model).chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": "Reply with OK."}],
+            timeout=30,
+        )
+        check(completed, "Incomplete stream")
+        check(response.choices[0].message.content, "Empty response")
 
     def revoke(self, entry):
         return self.revoke_pair(entry.extra["client_id"], entry.refresh_token)
@@ -279,8 +304,25 @@ class Plan:
         return False
 
 
+def add_grant(pool, grant):
+    from agent.credential_pool import AUTH_TYPE_OAUTH, PooledCredential
+
+    pool.add_entry(
+        PooledCredential(
+            provider=NAME,
+            id=uuid.uuid4().hex,
+            label="ChatGPT plan",
+            auth_type=AUTH_TYPE_OAUTH,
+            source="manual:plan",
+            priority=0,
+            **grant,
+        )
+    )
+    return True
+
+
 def register(plan, launch, active, timeout=300):
-    from agent.credential_pool import AUTH_TYPE_OAUTH, PooledCredential, load_pool
+    from agent.credential_pool import load_pool
     from providers import register_provider
     from providers.base import ProviderProfile
 
@@ -292,17 +334,7 @@ def register(plan, launch, active, timeout=300):
         try:
             pool = load_pool(NAME)
             check(active() and not pool.entries(), "Profile changed")
-            pool.add_entry(
-                PooledCredential(
-                    provider=NAME,
-                    id=uuid.uuid4().hex,
-                    label="qualification",
-                    auth_type=AUTH_TYPE_OAUTH,
-                    source="manual:plan",
-                    priority=0,
-                    **grant,
-                )
-            )
+            add_grant(pool, grant)
         except BaseException:
             plan.discard(grant["extra"]["client_id"], grant["refresh_token"])
             raise

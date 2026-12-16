@@ -1,20 +1,20 @@
-"""Static support information. No provider operation is qualified yet."""
+"""Public fallback when no qualified owner binding is available."""
 
 from .security import private_sender
 
 HELP = (
     "Usage: /subauth [menu|help|status|status chatgpt|status claude]\n"
     "Open /subauth menu in a private Telegram chat. "
-    "Remote authentication is not implemented. "
+    "Sign-in is unavailable for this chat or gateway. "
     "Never send passwords, tokens, or callback URLs in chat."
 )
 STATUS = (
-    "Subscription access unavailable. Remote authentication and model refresh "
-    "are not implemented. No credentials were read or changed."
+    "Subscription access unavailable. Account actions "
+    "are disabled here. No credentials were read or changed."
 )
 SUPPORT = {
     "chatgpt": (
-        "ChatGPT · unavailable in Telegram. The tested Hermes provider lacks "
+        "ChatGPT · unavailable here. The bundled provider lacks "
         "native device login hooks. For host sign-in, run "
         "hermes auth add openai-codex in the intended Hermes profile. "
         "The first account can activate the provider if none is set."
