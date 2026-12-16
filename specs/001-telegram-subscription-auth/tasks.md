@@ -68,3 +68,7 @@ only implemented user story. Provider actions depend on host qualification.
 ## Dashboard qualification
 
 - [x] T031 Test dashboard authorization, profile binding, cancellation during exchange, client departure, late cancellation, account status and disconnect with synthetic grants on Hermes v1.0.4. [Result](../../docs/verification.md#dashboard-oauth-on-hermes-v104) blocks plugin use.
+
+## Provider extension qualification
+
+- [x] T032 Compare same-name and separate provider registration, direct synthetic completion, CLI delegation and dashboard dispatch on the pinned host. [Results](../../docs/verification.md#provider-extension-on-hermes-v104) leave T008, T010 and T014 open.

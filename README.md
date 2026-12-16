@@ -43,7 +43,7 @@ Hermes chooser inside the command handler, preserving gateway command policy.
 | Target | Current evidence |
 | --- | --- |
 | Hermes v1.0.4 | Real plugin discovery and dispatch with simulated Telegram input |
-| ChatGPT | No native device login hooks on the tested provider profile. Both CLI and [dashboard](docs/verification.md#dashboard-oauth-on-hermes-v104) save independently of plugin authorization. |
+| ChatGPT | The tested [provider override](docs/verification.md#provider-extension-on-hermes-v104) receives no native login grant. Both CLI and [dashboard](docs/verification.md#dashboard-oauth-on-hermes-v104) save independently of plugin authorization. |
 | Claude | Remote completion and isolated CLI sign-in remain unverified. |
 | Multiple accounts | Sequential CLI removal tested offline. Concurrent changes, strict selection and fallback remain unverified. |
 

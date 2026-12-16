@@ -66,7 +66,43 @@ def store(home):
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-async def exercise(source, root):
+def install_extension(home):
+    target = home / "plugins" / "model-providers" / "subauth-test"
+    target.mkdir(parents=True)
+    fixture = Path(__file__).resolve().parents[1] / "tests/fixtures/device_provider.py"
+    (target / "__init__.py").write_bytes(fixture.read_bytes())
+    (target / "plugin.yaml").write_text(
+        "name: subauth-test\nkind: model-provider\nversion: 0.0.1\ndescription: Offline fixture\n"
+    )
+
+
+def events(profile):
+    path = profile / "device-events"
+    return path.read_text().splitlines() if path.exists() else []
+
+
+async def check_control(dashboard, alice, bob):
+    control = API + "/subauth-control"
+    denied = await dashboard.post(control + "/start?profile=bob")
+    require(denied.status_code == 400, "Control leaked into an unconfigured profile")
+    response = await dashboard.post(control + "/start?profile=alice")
+    require(response.status_code == 200, f"Control start failed ({response.status_code})")
+    data = response.json()
+    require(data["user_code"] == "fixture-choice", "Control prompt mismatch")
+    poll = control + "/poll/" + data["session_id"]
+    for _ in range(60):
+        status = (await dashboard.get(poll + "?profile=alice")).json()["status"]
+        if status != "pending":
+            break
+        await asyncio.sleep(0.1)
+    require(status == "approved", "Control did not complete")
+    expected = ["registered", "subauth-control.start", "subauth-control.poll", "subauth-control.save"]
+    require(events(alice) == expected and not events(bob), "Unexpected provider callback sequence")
+    require(not store(alice), "Control unexpectedly created a host credential")
+    print("PASS: profile-local registration and distinct provider start, poll and save")
+
+
+async def exercise(source, root, extensions):
     import httpx
     from hermes_cli import web_server
 
@@ -76,6 +112,9 @@ async def exercise(source, root):
     for profile in (alice, bob):
         profile.mkdir(parents=True)
         (profile / "config.yaml").write_text(config)
+
+    if extensions:
+        install_extension(alice)
 
     def client():
         return httpx.AsyncClient(transport=httpx.ASGITransport(app=web_server.app),
@@ -96,6 +135,9 @@ async def exercise(source, root):
 
     async with client() as observer:
         require(await signed_in(observer, "alice") is False, "Expected a clean profile")
+        if extensions:
+            await check_control(observer, alice, bob)
+    prior = events(alice)
 
     for cancel in (True, False):
         exchange = Exchange()
@@ -158,10 +200,15 @@ async def exercise(source, root):
                 require((alice / "config.yaml").read_text() == config, "Logout changed model configuration")
                 print("OBSERVED: per-account endpoint rejected Codex, provider disconnect cleared marker")
 
+    if extensions:
+        require(events(alice) == prior and not events(bob) and not events(root),
+                "Codex routing changed, review provider callbacks")
+        print("OBSERVED: built-in Codex flow skipped the registered device callbacks")
+
 
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: python scripts/probe-dashboard-oauth.py <clean-hermes-checkout>")
+    if len(sys.argv) != 2 and sys.argv[2:] != ["--extensions"]:
+        raise SystemExit("Usage: python scripts/probe-dashboard-oauth.py <clean-hermes-checkout> [--extensions]")
     source = Path(sys.argv[1]).resolve(strict=True)
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
     require(revision == PIN and not subprocess.check_output(["git", "status", "--porcelain"], cwd=source),
@@ -170,7 +217,7 @@ def main():
         base = Path(directory).resolve()
         env = dict(HOME=str(base), HERMES_HOME=str(base / "host"), PATH=os.defpath,
                    HERMES_DISABLE_LAZY_INSTALLS="1", HERMES_DASHBOARD_SESSION_TOKEN=secrets.token_urlsafe(32))
-        child = subprocess.run([sys.executable, "-I", "-B", __file__, str(source), "--isolated"],
+        child = subprocess.run([sys.executable, "-I", "-B", __file__, str(source), *sys.argv[2:], "--isolated"],
                                cwd=base, env=env, timeout=100, capture_output=True, text=True)
         for line in child.stdout.splitlines():
             if line.startswith(("PASS: ", "OBSERVED: ", "CHECK FAILED: ")):
@@ -184,6 +231,6 @@ if __name__ == "__main__":
                 and os.environ["HERMES_HOME"] == str(Path.cwd() / "host")
                 and not Path("host").exists(), "Expected an empty isolated home")
         sys.addaudithook(offline)
-        asyncio.run(exercise(Path(sys.argv[1]), Path("host").resolve()))
+        asyncio.run(exercise(Path(sys.argv[1]), Path("host").resolve(), "--extensions" in sys.argv))
     else:
         main()

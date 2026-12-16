@@ -75,6 +75,9 @@ async def probe(source, home):
     from providers import get_provider_profile
     profile = get_provider_profile("openai-codex")
     require(profile is not None, "Missing built-in ChatGPT provider profile")
+    if "--direct" in sys.argv:
+        probe_direct(home, handler, actor, profile)
+        return
     hooks = {key: callable(getattr(profile, key, None)) for key in (
         "start_device_login", "poll_device_login", "save_device_login",
         "account_status", "disconnect_account",
@@ -90,6 +93,50 @@ async def probe(source, home):
         )],
         "provider_auth": "unqualified", "codex_profile_hooks": hooks,
     }, sort_keys=True))
+
+
+def probe_direct(home, handler, actor, profile):
+    """The provider supplies its own callbacks. No device credentials are involved."""
+    from importlib import import_module
+    from providers import bundled_profile, get_provider_profile
+
+    original = bundled_profile("openai-codex")
+    require(profile is not original and get_provider_profile("codex") is profile,
+            "Provider registration did not replace both names")
+    require((profile.api_mode, profile.base_url, profile.auth_type) ==
+            (original.api_mode, original.base_url, original.auth_type), "Provider metadata changed")
+    require("unavailable" in handler("login chatgpt", source=actor, platform="telegram")
+            and not (home / "device-events").exists(), "An unqualified provider became active")
+
+    sessions = import_module(handler.__module__ + ".auth_sessions").Sessions()
+    authorize = import_module(handler.__module__ + ".security").authorize
+
+    def resolve(owner="1234"):
+        return authorize(actor, owner_id=owner, active_profile="default",
+                         provider="chatgpt", target_id="fixture")
+
+    for outcome in ("cancel", "reassign", "allow"):
+        key = sessions.begin(resolve())
+        require(key is not None, "Missing synthetic attempt")
+        challenge = profile.start_device_login()
+        result = profile.poll_device_login(challenge["state"])
+        require(result["status"] == "approved", "Fixture did not approve")
+
+        def save():
+            profile.save_device_login(result["credential"])
+            return True
+
+        if outcome == "cancel":
+            require(sessions.cancel(resolve(), key), "Cancellation failed")
+        owner = "2345" if outcome == "reassign" else "1234"
+        require(sessions.commit(key, lambda: resolve(owner), save) == (outcome == "allow"),
+                "Unexpected authorization outcome")
+        require(not sessions.commit(key, resolve, save), "Replayed write")
+    events = (home / "device-events").read_text().splitlines()
+    require(events == ["openai-codex.start", "openai-codex.poll"] * 3 + ["openai-codex.save"],
+            "Wrong callback order")
+    require(not list(home.rglob("auth.json")), "Fixture changed a credential store")
+    print("PASS: synthetic direct callbacks, cancellation, reassignment and replay")
 
 
 def main():
@@ -116,11 +163,20 @@ def main():
         for path in [ROOT / "plugin.yaml", *ROOT.glob("*.py")]:
             shutil.copyfile(path, target / path.name)
         (home / "config.yaml").write_text(f"plugins:\n  enabled: [{PLUGIN}]\n  disabled: []\n")
-        subprocess.run(
-            [sys.executable, "-I", "-B", __file__, "--probe", str(source), str(home)],
-            cwd=base, env={"HOME": str(base), "HERMES_HOME": str(home), "PATH": os.defpath},
-            timeout=120, check=True,
-        )
+        def run(*flags):
+            subprocess.run(
+                [sys.executable, "-I", "-B", __file__, "--probe", str(source), str(home), *flags],
+                cwd=base, env={"HOME": str(base), "HERMES_HOME": str(home), "PATH": os.defpath,
+                               "HERMES_DISABLE_LAZY_INSTALLS": "1"},
+                timeout=120, check=True,
+            )
+
+        run()
+        if not args.latest_release:
+            extension = home / "plugins/model-providers/subauth-test"
+            extension.mkdir(parents=True)
+            shutil.copyfile(ROOT / "tests/fixtures/device_provider.py", extension / "__init__.py")
+            run("--direct")
 
 
 if __name__ == "__main__":

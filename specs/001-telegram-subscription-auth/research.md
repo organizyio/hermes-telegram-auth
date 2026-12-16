@@ -330,3 +330,14 @@ observing an attempt while the worker still commits it. The device flow is
 therefore unsuitable for the native-only plugin under the current contract.
 See [results and reproduction](../../docs/verification.md#dashboard-oauth-on-hermes-v104).
 T008, T010, T014, T025 and live acceptance remain open.
+
+## Provider extension qualification
+
+T032 compared an override of openai-codex with a distinct synthetic provider
+on Hermes v1.0.4. [Reproduction and findings](../../docs/verification.md#provider-extension-on-hermes-v104)
+show the difference between registering callbacks and receiving a native grant.
+The plugin can guard a directly invoked synthetic save. The tested dashboard and
+delegated CLI paths save independently. Keep the extension test-only. Revisit
+when a supported API can bind the native login attempt to a conditional save
+on the same host-owned target used for inference. The production plugin stays
+a single command plugin and must not replace the user's provider.
