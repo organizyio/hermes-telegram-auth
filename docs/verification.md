@@ -35,3 +35,31 @@ tested. Those acceptance items remain open in the feature checklist.
 GitHub CI runs `make check`; inspect the repository's Actions tab for the current
 commit's result. Spec Kit artifacts were authored as a pilot packet; no agent
 implementation or convergence command was executed.
+
+## Native compatibility probes on Hermes v1.0.4
+
+Use a clean clone at the exact commit above in `.tmp/hermes`. Hermes requires
+Python 3.14 for its runtime. Use its frozen lock for the dependency overrides.
+
+```sh
+uv sync --project .tmp/hermes --frozen --python 3.14 --extra telegram
+.tmp/hermes/.venv/bin/python scripts/qualify-hermes.py --host-source .tmp/hermes
+.tmp/hermes/.venv/bin/python scripts/probe-native-auth.py
+```
+
+The first probe loads a copy in a temporary home, dispatches commands with a
+synthetic Telegram source and checks the public provider profile. Discovery and
+dispatch passed locally. The ChatGPT profile supplied none of the three device
+login hooks, account status hook or account disconnect hook. This limits the
+public plugin interface even though the CLI supports device login.
+
+The second probe runs the real CLI with synthetic HTTP responses and disposable
+homes. Interrupting a poll left the pool empty. The first add activated an unset
+provider. Sequential removal preserved the other account. Provider logout
+cleared both entries and the active provider. These observations do not establish
+safe concurrent removal, cancellation during save or isolation between profiles
+in one home. Do not use provider logout as an account disconnect.
+
+PRs check the reviewed pin. After merge to the default branch, the scheduled
+workflow checks the latest stable tag daily. A passing observation never enables
+a provider. Follow [release acceptance](release-acceptance.md) for live gates.
