@@ -139,3 +139,12 @@ native ChatGPT device login, check status, cancel and request one inference
 via commands or inline choices. The sole outbound challenge is the native
 user verification code and a fixed OpenAI URL in the private owner DM.
 No inbound codes, callback links, token material or shell input are accepted.
+
+## Rich Telegram controls
+
+Use structured Telegram rich blocks in native CLI mode. The owner opens
+ChatGPT with a labeled button. Claude remains visibly unavailable. Copy
+the device code locally with a native clipboard button. Show Cancel on the
+reply keyboard only while the attempt is pending. Remove the challenge and
+keyboard after completion, expiry or cancellation. Support manual catalog
+refresh and a quota-labeled connection test without changing models.

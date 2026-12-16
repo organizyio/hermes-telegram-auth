@@ -40,7 +40,8 @@ in the gateway process environment before starting it.
 | `SUBAUTH_SSH_PORT` | Optional unused port on both machines, for example `41465`. Omit for a gateway with a local browser. |
 
 In the owner's private bot chat, send `/subauth` or `/subauth menu`.
-Hermes renders numbered inline buttons and also accepts typed choices.
+Phone mode uses Telegram Rich Messages with labeled buttons. Browser mode
+retains the Hermes numbered picker. Claude is shown as coming soon.
 
 | Command | Result |
 | --- | --- |
@@ -48,6 +49,8 @@ Hermes renders numbered inline buttons and also accepts typed choices.
 | `/subauth status` or `/subauth status chatgpt` | Check pending login or local grant availability |
 | `/subauth cancel chatgpt` | Cancel a pending attempt before the credential save |
 | `/subauth verify chatgpt` | Send one short test request through Hermes. Uses ChatGPT plan quota. |
+| `/subauth refresh` or `/subauth refresh chatgpt` | Request a fresh account catalog in phone mode |
+| `/subauth cancel` | Cancel phone approval |
 | `/subauth help` | Show usage |
 
 ### Phone approval
@@ -57,12 +60,21 @@ with an empty `openai-codex` pool. Use a dedicated OS account with no
 other Codex credentials or custom endpoints. Use only a private owner DM.
 Telegram may retain the short-lived user code in messages and notifications.
 
-1. Send `/subauth` and choose **Sign in to ChatGPT**.
-2. Open [OpenAI device authorization](https://auth.openai.com/codex/device)
-   on your phone. Enter the displayed code only there and approve only
-   a request you just started. Delete the bot message. Never send a code back.
-3. Check `/subauth status`, then choose **Test inference** in `/subauth menu`.
-   Device authorization must be available for your account and workspace.
+1. Send `/subauth`, choose **ChatGPT Plus / Pro**, then **Sign in with ChatGPT**.
+2. Tap **Copy code**, then **Open OpenAI**. Paste only on
+   [OpenAI device authorization](https://auth.openai.com/codex/device).
+   Approve only a login you started. Never send a code back to the bot.
+3. Return to Telegram. The bot removes the prompt and Cancel keyboard,
+   then shows connection status and requests the model catalog automatically.
+   Use **Cancel sign-in** on the reply keyboard to stop a pending attempt.
+4. Use **View models** or **Refresh models**. **Test connection** sends one
+   short inference request and consumes plan quota.
+
+Use a Telegram client that supports rich message buttons. Device authorization
+must be enabled for your account and workspace. The phone clipboard may retain
+the code after the message is deleted. A failed live discovery keeps the last
+verified list for this account during this gateway session. Use Hermes
+`/model` to change your selected model.
 
 Hermes runs its own CLI in a temporary home. Only the completed credential
 for this attempt can enter the gateway's native `openai-codex` pool.

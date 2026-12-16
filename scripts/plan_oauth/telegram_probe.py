@@ -1,6 +1,7 @@
 """Exercise the pinned adapter and dispatcher with simulated Telegram transport."""
 
 import asyncio
+import inspect
 import os
 import shutil
 from importlib import import_module
@@ -53,7 +54,7 @@ async def run(plan, launch, active, test_bot=False):
     )
 
     async def command(args, source=actor):
-        return await asyncio.to_thread(
+        result = await asyncio.to_thread(
             invoke_plugin_command,
             handler,
             args,
@@ -62,6 +63,8 @@ async def run(plan, launch, active, test_bot=False):
             session_key="test",
             session_id="test",
         )
+
+        return await result if inspect.isawaitable(result) else result
 
     async def menu(index):
         message = MagicMock(
@@ -124,7 +127,7 @@ async def run(plan, launch, active, test_bot=False):
             ),
             patch.object(native.Plan, "check_response") as response,
         ):
-            for scenario in ("cancel", "owner-change", "success"):
+            for scenario in ("cancel", "owner-change"):
                 reply = await menu(0)
                 check(
                     "ABCD-1234" in reply and "synthetic" not in reply, "Device button"
@@ -151,9 +154,9 @@ async def run(plan, launch, active, test_bot=False):
                     )
                 elif scenario == "owner-change":
                     check(not native.selected(bridge.binding(actor)), "Owner changed")
-                else:
-                    check("connected" in status, "Native sign-in")
-            check("completed" in await menu(2) and response.called, "Native verify")
+            from rich_probe import exercise
+
+            await exercise(handler, actor, command, response)
             check(active(), "Model changed")
             print(
                 "PASS: Telegram device prompt, cancellation, native selection and inference routing"

@@ -84,3 +84,13 @@ only the expected device prompt. Kill the child on cancellation or expiry.
 After exit, check the unique native row, owner, target and empty destination
 before adding it to the host pool. Use Hermes discovery and a scoped
 Responses request without changing the user's configured model.
+
+## Rich dashboard
+
+Keep slash authorization in Hermes. Register scoped Telegram callbacks
+and the private Cancel text handler through the native plugin factory.
+Bind each action to the initiating owner, chat, message and current screen.
+Send structured blocks through the existing Telegram application and use
+a fresh message when installing or removing a keyboard. Observe the
+attempt asynchronously. Recheck native account ownership for catalog
+requests and inference. Preserve verified model IDs across fallback results.

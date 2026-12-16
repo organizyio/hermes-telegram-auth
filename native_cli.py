@@ -169,6 +169,19 @@ def selected(scope):
     return chosen
 
 
+def refresh(entry):
+    from hermes_cli.codex_models import get_codex_model_ids
+    from hermes_cli.models import clear_provider_models_cache
+    from hermes_cli.models_catalog_static import CuratedFallbackModels
+
+    validate(entry)
+    ids = get_codex_model_ids(access_token=entry.access_token, base_url=entry.base_url)
+    if not ids or isinstance(ids, CuratedFallbackModels):
+        return ()
+    clear_provider_models_cache(PROVIDER)
+    return tuple(ids)
+
+
 def model(entry):
     from hermes_cli.codex_models import get_codex_model_ids
 

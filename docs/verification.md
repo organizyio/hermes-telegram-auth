@@ -333,8 +333,8 @@ native credential selection, routing and unchanged model configuration.
 
 For the live test use the dedicated bot file described above and replace
 `--telegram-device-simulate` with `--telegram-device-live`. Follow the
-[phone flow](../README.md#phone-approval). Match the public test label
-on status and inference replies. Require a completed stream, nonempty
+[phone flow](../README.md#phone-approval). Confirm the same sequence on the phone and in the gateway trace.
+Require a completed stream, nonempty
 output, unchanged configuration and the runner's PASS line. Confirm the
 phone client separately with the operator. The runner deletes the
 temporary home on exit. This is local cleanup only.
@@ -354,3 +354,17 @@ The test used no SSH, desktop callback, public listener or Mini App.
 Telegram does not attest client hardware. Phone use relies on the operator.
 The disposable home was cleaned up locally. Server-side revocation,
 production deployment and multi-account behavior were outside this test.
+
+### Rich dashboard acceptance
+
+The device simulator exercises structured sends and edits, scoped button
+callbacks, clipboard and URL payloads, temporary keyboard cleanup, automatic
+discovery, manual refresh, fallback retention and inference dispatch.
+It cannot check the phone clipboard or keyboard layout.
+
+On a dedicated bot, cancel the first prompt using the reply keyboard.
+Confirm it disappears. Start again and use Copy code and Open OpenAI.
+Approve on the phone. Look for automatic completion, refresh the list,
+open View models, return and run Test connection last. The live runner
+exits after a successful inference and removes the temporary home.
+Do not capture a screenshot containing a code.

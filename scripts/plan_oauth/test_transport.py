@@ -1,9 +1,9 @@
 """Live test bot only. No general-purpose agent or shell on this endpoint."""
 
 import asyncio
+import inspect
 import logging
 import os
-import secrets
 from types import SimpleNamespace
 
 from chatgpt_auth import check
@@ -28,7 +28,15 @@ async def poll(handler, bridge, active):
     )
     done = asyncio.Event()
     device = os.getenv("SUBAUTH_MODE") == "native-cli"
-    run_id = secrets.token_hex(3)
+
+    def report(stage):
+        print("Rich screen:", stage, flush=True)
+        if stage == "verified" and active():
+            done.set()
+
+    if device:
+        check(handler.dashboard, "No native dashboard")
+        handler.dashboard.observe = report
 
     async def handle(event):
         source = event.source
@@ -46,6 +54,8 @@ async def poll(handler, bridge, active):
                 session_key="test",
                 session_id="test",
             )
+        if inspect.isawaitable(reply):
+            return await reply
         for prefix, stage in (
             ("Open on your phone", "Device prompt prepared"),
             ("ChatGPT connected", "Native account selected"),
@@ -57,16 +67,14 @@ async def poll(handler, bridge, active):
         if reply == "ChatGPT inference completed through Hermes.":
             check(active(), "Model changed")
             done.set()
-        if device and reply:
-            return f"Test {run_id} · {reply}"
         return reply
 
     adapter.set_message_handler(handle)
     try:
         check(await adapter.connect(), "Telegram connection failed")
-        print(f"Ready for owner /subauth in @{name}", flush=True)
         if device:
-            print(f"Test {run_id}", flush=True)
+            check(handler.dashboard.bot, "Missing native transport")
+        print(f"Ready for owner /subauth in @{name}", flush=True)
         await asyncio.wait_for(done.wait(), 1200)
         await asyncio.sleep(3)
         print("PASS: real Telegram command, login and Hermes inference", flush=True)

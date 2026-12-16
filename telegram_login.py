@@ -103,11 +103,18 @@ def selected(scope):
     return chosen
 
 
+class DevicePrompt:
+    def __init__(self, code, attempt):
+        self.code = code
+        self.attempt = attempt
+
+
 class TelegramLogin:
     def __init__(self):
         self.sessions = Sessions(ttl=900, limit=1)
         self.lock = Lock()
         self.pending = None
+        self.catalog = {}
         self.outcome = "ChatGPT is signed out."
 
     def dispatch(self, raw, source, platform, ask_choice):
@@ -164,7 +171,15 @@ class TelegramLogin:
         except Exception:  # noqa: BLE001 - never relay exceptions to Telegram
             return FAILED
 
-    def control(self, action, source, scope, native=False):
+    def refresh(self, scope, entry):
+        from .native_cli import refresh
+
+        models = refresh(entry)
+        if models:
+            self.catalog = {(scope, entry.id): models}
+        return bool(models)
+
+    def control(self, action, source, scope, native=False, *, rich=False):
         if native:
             from . import native_cli
 
@@ -214,6 +229,8 @@ class TelegramLogin:
             ):
                 self.sessions.cancel(scope, attempt)
                 return FAILED
+            if rich:
+                return DevicePrompt(code, attempt)
             return (
                 "Open on your phone and enter this one-time code only at OpenAI. "
                 "Never share it. Delete this message after approval.\n"
@@ -246,8 +263,11 @@ class TelegramLogin:
                     attempt, resolve, lambda: native_cli.save(scope, entry)
                 ):
                     result = "ChatGPT grant saved."
-                    native_cli.model(native_cli.selected(scope))
-                    result = "ChatGPT connected."
+                    result = (
+                        "ChatGPT connected."
+                        if self.refresh(scope, native_cli.selected(scope))
+                        else "ChatGPT connected. Model discovery failed."
+                    )
                 return
 
             with httpx.Client(trust_env=False, timeout=15) as client:

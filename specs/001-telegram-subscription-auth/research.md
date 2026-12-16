@@ -420,3 +420,12 @@ native credential pool after reauthorization. The CLI owns polling and
 exchange. Unlike the browser registration path this targets the bundled
 Codex provider. A device user code is visible to Telegram and the owner's
 linked clients. This limits the preview to an explicitly opted-in private bot.
+
+## Telegram presentation
+
+[Rich message buttons](https://core.telegram.org/bots/api#richmessagebutton)
+can copy text or open a URL within the content. This leaves the separate
+reply markup available for a temporary Cancel keyboard. The pinned Hermes
+Telegram adapter uses the Python Telegram Bot raw API request interface
+for rich sends and edits. A normal plugin choice prompt uses Hermes'
+numbered clarification UI and cannot render these controls.

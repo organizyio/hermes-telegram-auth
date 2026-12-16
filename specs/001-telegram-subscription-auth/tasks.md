@@ -82,3 +82,5 @@ only implemented user story. Provider actions depend on host qualification.
 - [x] T037 Verified [live Telegram delivery](../../docs/verification.md#live-telegram-result-on-2026-12-16), browser approval over SSH, Hermes inference and session revocation on a dedicated test bot.
 - [x] T038 Exercise native device login, cancellation, owner changes, pool selection and scoped inference routing with synthetic Telegram callbacks.
 - [x] T039 Confirmed [phone approval and inference](../../docs/verification.md#live-device-result-on-2026-12-16) through the dedicated bot in one run without SSH.
+- [x] T040 Add structured rich screens, labeled actions, clipboard and reply keyboard controls, automatic completion and manual refresh. Test replay rejection and fallback catalogs.
+- [ ] T041 Verify cancellation, clipboard, phone approval, model refresh and inference on the dedicated live bot.
