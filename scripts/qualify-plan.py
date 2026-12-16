@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+LIVE_TIMEOUT = 15 * 60
 PIN = "3158e0779add50282a6fa69e16e4eb2a26a9a623"
 
 
@@ -59,7 +60,7 @@ def run(source, live):
             simulate(client, host.read_text(), active)
             return
         plan = Plan(client, host.read_text())
-        register(plan, browser, active)
+        register(plan, browser, active, timeout=LIVE_TIMEOUT)
         check(providers.get_provider_profile(NAME).auth_handler("add", None), "Login")
         entries = load_pool(NAME).entries()
         check(len(entries) == 1, "Persistence")
@@ -119,7 +120,7 @@ def main():
             check=False,
             env=env,
             cwd=base,
-            timeout=420,
+            timeout=LIVE_TIMEOUT + 180 if sys.argv[2] == "--live" else 420,
         )
         raise SystemExit(result.returncode)
 

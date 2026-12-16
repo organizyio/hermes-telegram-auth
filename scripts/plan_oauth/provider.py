@@ -155,6 +155,13 @@ class Plan:
             ),
             "Exchange",
         )
+        try:
+            return self.validate(tokens, issued, nonce, keys, pending)
+        except BaseException:
+            self.discard(issued, tokens.get("refresh_token"))
+            raise
+
+    def validate(self, tokens, issued, nonce, keys, pending):
         pending()
         raw = tokens["id_token"]
         kid = jwt.get_unverified_header(raw)["kid"]
@@ -169,7 +176,11 @@ class Plan:
             algorithms=["RS256"],
             issuer=self.issuer,
             audience=issued,
-            options={"require": ["sub", "nonce", "exp", "iat"], "strict_aud": True},
+            options={"require": ["sub", "nonce", "exp", "iat", "aud"]},
+        )
+        check(
+            claims["aud"] in (issued, [issued]) and claims.get("azp", issued) == issued,
+            "Unexpected audience or authorized party",
         )
         check(
             claims["sub"] and secrets.compare_digest(claims["nonce"], nonce), "Identity"
@@ -239,14 +250,25 @@ class Plan:
         raise Failure("Incomplete stream")
 
     def revoke(self, entry):
+        return self.revoke_pair(entry.extra["client_id"], entry.refresh_token)
+
+    def discard(self, client_id, token):
+        if token and self.revoke_pair(client_id, token):
+            print("Rejected session revoked.")
+        else:
+            print(
+                "Revocation unconfirmed. Disconnect the test app in ChatGPT settings."
+            )
+
+    def revoke_pair(self, client_id, token):
         for delay in (0, 1, 2):
             time.sleep(delay)
             try:
                 r = self.http.post(
                     self.issuer + "/api/accounts/oauth/revoke",
                     data={
-                        "client_id": entry.extra["client_id"],
-                        "token": entry.refresh_token,
+                        "client_id": client_id,
+                        "token": token,
                         "token_type_hint": "refresh_token",
                     },
                 )
@@ -267,19 +289,23 @@ def register(plan, launch, active, timeout=300):
             return False
         check(active() and not load_pool(NAME).entries(), "Fresh profile required")
         grant = plan.authorize(launch, active, timeout)
-        pool = load_pool(NAME)
-        check(active() and not pool.entries(), "Profile changed")
-        pool.add_entry(
-            PooledCredential(
-                provider=NAME,
-                id=uuid.uuid4().hex,
-                label="qualification",
-                auth_type=AUTH_TYPE_OAUTH,
-                source="manual:plan",
-                priority=0,
-                **grant,
+        try:
+            pool = load_pool(NAME)
+            check(active() and not pool.entries(), "Profile changed")
+            pool.add_entry(
+                PooledCredential(
+                    provider=NAME,
+                    id=uuid.uuid4().hex,
+                    label="qualification",
+                    auth_type=AUTH_TYPE_OAUTH,
+                    source="manual:plan",
+                    priority=0,
+                    **grant,
+                )
             )
-        )
+        except BaseException:
+            plan.discard(grant["extra"]["client_id"], grant["refresh_token"])
+            raise
         return True
 
     register_provider(

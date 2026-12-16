@@ -214,7 +214,7 @@ The simulator also verifies the refresh token and client ID used to revoke.
 ### Live first registration on macOS
 
 Only the local operator should run this check. It opens the system browser
-and requires approval in the same machine's browser within five minutes.
+and requires approval in the same machine's browser within 15 minutes.
 
 ```sh
 .tmp/hermes/.venv/bin/python scripts/qualify-plan.py .tmp/hermes --live
@@ -237,3 +237,19 @@ as its only persistent grant store. The live request checks direct Responses
 API access with a Hermes-selected grant. Full Hermes agent routing, returning
 accounts, concurrent sessions and remote Telegram sign-in remain separate
 release checks. CI runs the simulator only.
+
+### Live result on 2026-12-16
+
+On macOS with Hermes v1.0.4 and Python 3.14, the updated probe accepted
+the browser callback, exchanged the code, validated the ID token and plan
+permission, and selected the saved grant from Hermes. The live models
+request succeeded. The Responses stream reached `response.completed` with
+completed status. Revocation succeeded and the temporary home was removed.
+This verifies direct inference with the Hermes-selected grant only.
+
+A preceding exchange failed strict audience validation before storage.
+Remote revocation for that earlier attempt was unconfirmed. The probe now
+accepts only the issued ID as a string or a single-element array and checks
+the authorized party when present. It attempts revocation on validation
+or save failure. The simulator verifies rejected-session cleanup, including
+additional audiences and a wrong authorized party.

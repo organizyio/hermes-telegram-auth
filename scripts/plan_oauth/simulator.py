@@ -24,6 +24,7 @@ def simulate(client, host_id, active):
     )
     cancelled = False
     exchanges = 0
+    revocations = 0
 
     class Server(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -84,7 +85,7 @@ def simulate(client, host_id, active):
                 self.end_headers()
 
         def do_POST(self):
-            nonlocal cancelled, exchanges
+            nonlocal cancelled, exchanges, revocations
             data = self.rfile.read(int(self.headers["Content-Length"]))
             if self.path == "/v1/responses":
                 assert self.headers["Authorization"] == "Bearer synthetic"
@@ -105,6 +106,7 @@ def simulate(client, host_id, active):
                 assert (
                     fields["client_id"] == "issued" and fields["token"] == "renewable"
                 )
+                revocations += 1
                 self.reply(b"")
                 return
             assert self.path == "/api/accounts/oauth/token"
@@ -126,6 +128,12 @@ def simulate(client, host_id, active):
             }
             if case in ("aud", "iss", "nonce"):
                 claims[case] = "other"
+            if case == "success":
+                claims["aud"] = ["issued"]
+            if case == "multiple":
+                claims["aud"] = ["issued", "other"]
+            if case == "azp":
+                claims["azp"] = "other"
             if case == "expired":
                 claims["exp"] = now - 1
             token = jwt.encode(claims, key, algorithm="RS256", headers={"kid": "test"})
@@ -169,6 +177,8 @@ def simulate(client, host_id, active):
                 "bootstrap",
                 "nonce",
                 "aud",
+                "multiple",
+                "azp",
                 "iss",
                 "expired",
                 "signature",
@@ -197,6 +207,10 @@ def simulate(client, host_id, active):
                     "Exchange count",
                 )
                 check(
+                    revocations == exchanges - int(case == "success"),
+                    "Rejected session cleanup",
+                )
+                check(
                     len(load_pool(NAME).entries()) == int(case == "success"),
                     "Pool mutation",
                 )
@@ -221,7 +235,10 @@ def simulate(client, host_id, active):
                 raise Failure("Truncated stream accepted")
             case = "success"
             plan.infer(selected)
-            check(plan.revoke(selected) and active(), "Revocation or model config")
+            check(
+                plan.revoke(selected) and revocations == exchanges and active(),
+                "Revocation or model config",
+            )
             print(
                 "PASS: callback, PKCE exchange, identity, cancellation, pool selection, streaming and revocation"
             )

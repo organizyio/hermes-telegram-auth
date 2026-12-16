@@ -10,7 +10,7 @@ store. **The first release is blocked.**
 
 The [provider-owned sign-in investigation](specs/001-telegram-subscription-auth/research.md#provider-owned-chatgpt-sign-in)
 now includes a [standalone callback and exchange probe](docs/verification.md#provider-owned-callback-and-exchange).
-The simulator exercises native Hermes storage and streaming inference.
+[Live desktop verification](docs/verification.md#live-result-on-2026-12-16) passed for Hermes credential selection and direct streaming inference.
 Telegram sign-in remains disabled.
 
 ## Try the development branch
