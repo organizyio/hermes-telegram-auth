@@ -338,3 +338,19 @@ on status and inference replies. Require a completed stream, nonempty
 output, unchanged configuration and the runner's PASS line. Confirm the
 phone client separately with the operator. The runner deletes the
 temporary home on exit. This is local cleanup only.
+
+### Live device result on 2026-12-16
+
+Passed on Hermes v1.0.4 and Python 3.14 using the isolated command-only
+Telegram adapter. The first attempt lacked matching gateway evidence and
+was excluded. On the fresh run the operator confirmed the test label and
+signed-out status on the phone. The gateway prepared the native device
+prompt, then selected the new owner-bound account. The operator reported
+the matching connected status. Verification through Hermes produced
+nonempty text and a completed Responses stream with the original model
+configuration unchanged. The runner reported PASS and exited successfully.
+
+The test used no SSH, desktop callback, public listener or Mini App.
+Telegram does not attest client hardware. Phone use relies on the operator.
+The disposable home was cleaned up locally. Server-side revocation,
+production deployment and multi-account behavior were outside this test.

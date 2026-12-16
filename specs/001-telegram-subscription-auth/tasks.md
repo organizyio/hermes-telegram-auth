@@ -81,4 +81,4 @@ only implemented user story. Provider actions depend on host qualification.
 - [x] T036 Integrate owner-only commands, native inline choices, cancellable first registration and a scoped Hermes inference check. Verify synthetic Telegram callbacks with a live SSH browser handoff.
 - [x] T037 Verified [live Telegram delivery](../../docs/verification.md#live-telegram-result-on-2026-12-16), browser approval over SSH, Hermes inference and session revocation on a dedicated test bot.
 - [x] T038 Exercise native device login, cancellation, owner changes, pool selection and scoped inference routing with synthetic Telegram callbacks.
-- [ ] T039 Confirm phone approval, native pool selection and completed inference in the same live dedicated bot run without SSH.
+- [x] T039 Confirmed [phone approval and inference](../../docs/verification.md#live-device-result-on-2026-12-16) through the dedicated bot in one run without SSH.
