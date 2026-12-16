@@ -13,14 +13,15 @@ any credential-bearing operation. Maintain one feature packet and task list.
 ## Technical Context
 
 - Language: Python 3.11+; flat root native Hermes plugin.
-- Current dependencies/storage: standard library only; no runtime storage.
+- Current dependencies/storage: standard library plus host interfaces. No persistent plugin credentials.
 - Tests: `unittest`; real-host plugin doctor in a disposable `HERMES_HOME`.
 - Planned host coupling: supported public command registration and host-owned
-  ChatGPT/Claude provider/auth/model APIs; exact release is a research gate.
+  ChatGPT/Claude provider/auth/model APIs; exact revisions and behavioral qualification
+  are gates in [the auth safety contract](contracts/auth-safety.md).
 - Target: Hermes CLI/gateway, with sensitive actions restricted to authorized
-  private Telegram contexts until other contexts are explicitly qualified.
+  private Telegram contexts.
 - Constraints: no credentials in chat; no replacement provider stack; no profile
-  traversal; no network or storage operations in the diagnostic slice.
+  traversal; no provider calls from diagnostics.
 
 ## Constitution Check
 
@@ -29,36 +30,30 @@ are canonical in this packet. The diagnostic slice is independently tested.
 Provider qualification, authorization, and credential isolation remain required
 before sensitive operations can be marked complete.
 
-## Project Structure
+## Delivery and ownership
 
-```text
-plugin.yaml
-__init__.py              # public register(ctx) hook
-auth_commands.py        # fixed diagnostics now; routing later
-tests/test_plugin.py
-specs/001-telegram-subscription-auth/
-```
-
-Proposed later modules: `security.py`, `chatgpt_auth.py`, `claude_auth.py`,
-`models_refresh.py`. Add them only after host seams are verified; do not create
-speculative provider implementations.
-
-## Delivery
-
-1. Scaffold: template generation, local constitution, feature packet, diagnostic
-   registration, tests, and CI.
-2. Qualification: pin Hermes; prove trusted caller context and safe host-owned
-   provider APIs. Record exact interfaces and supported flows in `research.md`.
-3. Authorization: stable actor/chat/profile binding, private-chat enforcement,
-   denial/error tests, and bounded flow lifecycle.
-4. Provider flow: integrate one qualified provider, then the second independently.
-   Retain host credential ownership; never introduce a parallel secret store.
-5. Model refresh and release: scoped host refresh, recovery tests, two-profile
-   tests, real Telegram acceptance, compatibility matrix, and release evidence.
+1. Integration reconciles the tooling and research branches. Keep one native
+   plugin root with `plugin.yaml` and `register(ctx)` in `__init__.py`.
+2. Compatibility qualifies the latest stable Hermes revision in a disposable
+   home. Use public interfaces only. Evaluate Claude separately in parallel.
+3. Security builds owner and profile validation and a bounded attempt lifecycle.
+   Telegram adds commands and inline buttons against the same contracts.
+   Independent QA checks denial, replay, restart and late writes with synthetic
+   fixtures. No sensitive operation can run until its public host API passes.
+4. **v0.1.0** requires ChatGPT login, status, cancellation, confirmed logout,
+   automatic and manual model refresh, and real private Telegram acceptance.
+   Validate actual inference and two profiles. Record any missing capability
+   and withhold the release until all core checks pass.
+5. **v0.2.0** targets account management and opt-in fallback. Require native
+   enforcement of selection and account scope before exposing controls.
+6. **v1.0.0** targets Claude remote completion and cross-provider regression.
+   Require a supported channel outside Telegram for secrets and evidence of
+   success tied to the exact login attempt.
 
 ## Verification
 
-`make check` verifies scaffold integrity and diagnostic behavior. Real-host doctor
-checks loader compatibility in an isolated home. Full feature acceptance also
-requires the scenarios in `checklists/acceptance.md`; loader success alone cannot
-satisfy those criteria. Do not record unrun checks as passed.
+Run `make check`, `make lint`, and pinned Hermes integration checks on pull
+requests. Check for new stable releases daily. A new version starts unqualified.
+Record exact revisions, tests, unsupported capabilities and recovery steps
+before updating compatibility claims. Run [live acceptance](checklists/acceptance.md)
+for each release candidate with owner consent. Keep secrets out of CI and evidence.
